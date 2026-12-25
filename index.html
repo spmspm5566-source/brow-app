@@ -437,31 +437,88 @@ function fromMediaPipe(lm,w,h){
  const [cheekA,cheekB]=pair(234,454),[jawA,jawB]=pair(172,397),[foreA,foreB]=pair(54,284),[skinA,skinB]=pair(50,280);
  return{eA,eB,nose:P(1),top:P(10),chin:P(152),cheekA,cheekB,jawA,jawB,foreA,foreB,skinA,skinB,src:'auto'};
 }
-// 示範臉（畫出來的插圖，特徵點是手動設定）
+// 示範臉：依目前選的臉型、眼睛、眼皮、鼻樑、膚色、髮色畫出插圖，特徵點跟著改
+const FACE_GEO={ // fw 額寬、cw 顴骨寬、jw 下顎寬（皆為半寬）、top 額頂、chin 下巴、cw2 下巴寬、jy 下顎高度
+ oval:{fw:230,cw:268,jw:200,top:250,chin:975,cw2:70,jy:830},
+ round:{fw:245,cw:285,jw:235,top:320,chin:930,cw2:120,jy:815},
+ square:{fw:255,cw:270,jw:262,top:300,chin:945,cw2:120,jy:850},
+ long:{fw:220,cw:238,jw:195,top:230,chin:1010,cw2:75,jy:870},
+ heart:{fw:275,cw:265,jw:170,top:275,chin:985,cw2:38,jy:820},
+ diamond:{fw:190,cw:285,jw:180,top:240,chin:1000,cw2:40,jy:840}};
+const EYE_GEO={big:{hw:74,open:44,ir:31},mid:{hw:60,open:30,ir:26},small:{hw:47,open:15,ir:20}};
+const SKIN_HEX={1:[243,214,196],2:[234,193,166],3:[217,165,130],4:[190,134,96],5:[141,90,60]};
+const HAIR_HEX={black:'#1f1612',dark:'#3a2519',brown:'#5e3d27',light:'#8a6343'};
+const demoSig=()=>[S.face||'oval',S.eye,S.lid,S.nose,S.depth||2,S.tone,S.hair].join('|');
+function rgb(a){return`rgb(${a.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join(',')})`}
+function closedSpline(x,P){ // 平滑封閉曲線
+ const n=P.length;x.beginPath();x.moveTo(P[0][0],P[0][1]);
+ for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+  x.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6,p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6,p2[0],p2[1])}
+ x.closePath();
+}
 function demoFace(){
- const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');
+ const f=FACE_GEO[S.face||'oval'],e=EYE_GEO[S.eye||'mid'],lid=S.lid||'double',nose=S.nose||'mid';
+ let sk=[...SKIN_HEX[S.depth||2]];if(S.tone==='cool')sk=[sk[0]+4,sk[1]-6,sk[2]+6];if(S.tone==='warm')sk=[sk[0]+2,sk[1]+4,sk[2]-12];
+ const skin=rgb(sk),shade=rgb(sk.map(v=>v*.86)),deep=rgb(sk.map(v=>v*.7)),hair=HAIR_HEX[S.hair||'black'];
+ const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d'),C=450;
  x.fillStyle='#d9cfc8';x.fillRect(0,0,900,1100);
- x.fillStyle='#2b1d17';x.beginPath();x.ellipse(450,560,330,450,0,0,Math.PI*2);x.fill();
- x.fillStyle='#e8c1a4';x.beginPath();x.ellipse(170,620,40,70,0,0,7);x.ellipse(730,620,40,70,0,0,7);x.fill();
- x.beginPath();x.moveTo(180,560);x.bezierCurveTo(175,260,725,260,720,560);x.bezierCurveTo(715,760,640,930,450,960);x.bezierCurveTo(260,930,185,760,180,560);x.fill();
- x.fillStyle='#2b1d17';x.beginPath();x.moveTo(170,520);x.bezierCurveTo(200,200,700,200,730,520);x.bezierCurveTo(640,330,420,300,300,380);x.bezierCurveTo(240,420,200,470,170,520);x.fill();
- for(const [cx,dir] of [[340,-1],[560,1]]){
-  x.fillStyle='#fff';x.beginPath();x.moveTo(cx-60*dir*-1,563);x.quadraticCurveTo(cx,525,cx+60*dir*-1,566);x.quadraticCurveTo(cx,590,cx-60*dir*-1,563);x.fill();
-  x.fillStyle='#4a2f22';x.beginPath();x.arc(cx,560,26,0,7);x.fill();x.fillStyle='#120c09';x.beginPath();x.arc(cx,560,11,0,7);x.fill();
-  x.strokeStyle='#3a2519';x.lineWidth=4;x.beginPath();x.moveTo(cx-62,562);x.quadraticCurveTo(cx,522,cx+62,562);x.stroke();
+ // 頭髮背景
+ x.fillStyle=hair;x.beginPath();x.ellipse(C,(f.top+f.chin)/2-20,f.cw+70,(f.chin-f.top)/2+110,0,0,7);x.fill();
+ // 耳朵
+ x.fillStyle=skin;x.beginPath();x.ellipse(C-f.cw-8,640,36,66,0,0,7);x.ellipse(C+f.cw+8,640,36,66,0,0,7);x.fill();
+ // 臉型輪廓
+ const R=S.face==='square'?[[C,f.top],[C+f.fw*.7,f.top+30],[C+f.fw,f.top+130],[C+f.cw,600],[C+f.jw,f.jy],[C+f.jw-22,f.chin-50],[C+f.cw2,f.chin-10],[C,f.chin]]
+  :[[C,f.top],[C+f.fw*.7,f.top+30],[C+f.fw,f.top+130],[C+f.cw,600],[C+f.jw,f.jy],[C+f.cw2,f.chin-25],[C,f.chin]];
+ const outline=R.concat(R.slice(1,-1).reverse().map(([px,py])=>[2*C-px,py]));
+ x.fillStyle=skin;closedSpline(x,outline);x.fill();
+ // 瀏海往後的髮際線
+ x.save();x.beginPath();x.ellipse(C,(f.top+f.chin)/2-20,f.cw+70,(f.chin-f.top)/2+110,0,0,7);x.clip();x.fillStyle=hair;x.beginPath();x.moveTo(C-f.fw-40,f.top+150);x.bezierCurveTo(C-f.fw*.6,f.top+40,C+f.fw*.6,f.top+40,C+f.fw+40,f.top+150);x.lineTo(C+f.fw+40,f.top-80);x.lineTo(C-f.fw-40,f.top-80);x.closePath();x.fill();x.restore();
+ // 眼睛
+ const ey=560,eyes=[];
+ for(const [cx,side] of [[340,-1],[560,1]]){
+  const L0=cx-e.hw,R0=cx+e.hw,op=e.open*(lid==='single'?.85:1);
+  x.save();x.beginPath();x.moveTo(L0,ey+2);x.quadraticCurveTo(cx,ey-op*1.35,R0,ey+2);x.quadraticCurveTo(cx,ey+op*.85,L0,ey+2);x.closePath();
+  x.fillStyle='#fff';x.fill();x.clip();
+  x.fillStyle='#4a2f22';x.beginPath();x.arc(cx,ey,e.ir,0,7);x.fill();x.fillStyle='#120c09';x.beginPath();x.arc(cx,ey,e.ir*.42,0,7);x.fill();
+  x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(cx+e.ir*.35,ey-e.ir*.35,e.ir*.16,0,7);x.fill();
+  if(lid==='single'){x.fillStyle=shade;x.beginPath();x.moveTo(L0,ey);x.quadraticCurveTo(cx,ey-op*1.6,R0,ey);x.quadraticCurveTo(cx,ey-op*.9,L0,ey);x.fill()}
+  x.restore();
+  x.strokeStyle='#2b1a12';x.lineWidth=lid==='single'?6:4;x.beginPath();x.moveTo(L0,ey+2);x.quadraticCurveTo(cx,ey-op*1.35,R0,ey+2);x.stroke();
+  x.strokeStyle=deep;x.lineWidth=2;x.beginPath();x.moveTo(L0+6,ey+4);x.quadraticCurveTo(cx,ey+op*.85,R0-6,ey+4);x.stroke();
+  // 眼皮摺痕
+  x.strokeStyle=deep;x.lineWidth=2.5;
+  if(lid==='double'){x.beginPath();x.moveTo(L0+4,ey-6);x.quadraticCurveTo(cx,ey-op*1.35-16,R0+2,ey-4);x.stroke()}
+  if(lid==='inner'){const inner=side<0?R0:L0,outer=side<0?L0:R0;x.beginPath();x.moveTo(cx+(inner-cx)*.1,ey-op*1.35+2);x.quadraticCurveTo(cx+(outer-cx)*.55,ey-op*1.2-6,outer,ey-2);x.stroke()}
+  if(lid==='single'){x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(cx,ey-op*1.35-10,e.hw*.85,12,0,0,7);x.fill()}
+  eyes.push({out:{x:cx+side*e.hw,y:ey+2},in:{x:cx-side*e.hw,y:ey+4},iris:{x:cx,y:ey}});
  }
- x.fillStyle='#8a6a5a';
- const bA={up:[[398,492],[370,482],[340,476],[310,478],[275,490]],lo:[[398,510],[370,503],[340,499],[310,501],[278,505]]};
+ // 鼻子
+ const ala=nose==='high'?18:nose==='flat'?50:38,ny=nose==='high'?712:nose==='flat'?690:700;
+ x.strokeStyle=deep;x.lineWidth=nose==='flat'?3:4;x.lineCap='round';
+ if(nose==='high'){x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.ellipse(C,640,9,60,0,0,7);x.fill();
+  x.beginPath();x.moveTo(C-16,585);x.quadraticCurveTo(C-22,650,C-26,ny-18);x.moveTo(C+16,585);x.quadraticCurveTo(C+22,650,C+26,ny-18);x.globalAlpha=.55;x.stroke();x.globalAlpha=1}
+ else if(nose==='mid'){x.beginPath();x.moveTo(C-10,590);x.quadraticCurveTo(C-18,660,C-30,ny-10);x.globalAlpha=.6;x.stroke();x.globalAlpha=1}
+ x.beginPath();x.moveTo(C-ala-12,ny-6);x.quadraticCurveTo(C-ala,ny+16,C,ny+18);x.quadraticCurveTo(C+ala,ny+16,C+ala+12,ny-6);x.stroke();
+ x.fillStyle=deep;x.beginPath();x.ellipse(C-ala*.45,ny+8,9,4,0,0,7);x.ellipse(C+ala*.45,ny+8,9,4,0,0,7);x.fill();
+ // 嘴、腮紅
+ const my=Math.min(f.chin-150,815);
+ x.fillStyle='#c4706a';x.beginPath();x.moveTo(C-62,my);x.quadraticCurveTo(C,my-25,C+62,my);x.quadraticCurveTo(C,my+42,C-62,my);x.fill();
+ x.fillStyle='rgba(230,120,120,.16)';x.beginPath();x.arc(C-f.cw*.6,700,52,0,7);x.arc(C+f.cw*.6,700,52,0,7);x.fill();
+ // 原生眉
+ const eb=ey-(e.open*1.35)-(lid==='single'?38:48),bc=rgb([...(hair==='#1f1612'?[70,55,48]:hair==='#3a2519'?[85,60,45]:hair==='#5e3d27'?[110,80,58]:[150,115,85])]);
+ const bA={up:[[340+e.hw-2,eb-6],[340+e.hw*.5,eb-15],[340,eb-21],[340-e.hw*.5,eb-19],[340-e.hw-14,eb-8]],lo:[[340+e.hw-2,eb+12],[340+e.hw*.5,eb+6],[340,eb+2],[340-e.hw*.5,eb+3],[340-e.hw-12,eb+6]]};
  const mir=a=>a.map(([px,py])=>[900-px,py]);const bB={up:mir(bA.up),lo:mir(bA.lo)};
- for(const b of [bA,bB]){x.beginPath();b.up.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));[...b.lo].reverse().forEach(([px,py])=>x.lineTo(px,py));x.closePath();x.globalAlpha=.55;x.fill();x.globalAlpha=1}
- x.strokeStyle='#b88a72';x.lineWidth=4;x.beginPath();x.moveTo(440,580);x.quadraticCurveTo(430,660,412,700);x.quadraticCurveTo(450,722,488,700);x.stroke();
- x.fillStyle='#c4706a';x.beginPath();x.moveTo(390,800);x.quadraticCurveTo(450,775,510,800);x.quadraticCurveTo(450,845,390,800);x.fill();
- x.fillStyle='rgba(230,140,130,.18)';x.beginPath();x.arc(290,700,55,0,7);x.arc(610,700,55,0,7);x.fill();
+ x.fillStyle=bc;for(const b of [bA,bB]){x.beginPath();b.up.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));[...b.lo].reverse().forEach(([px,py])=>x.lineTo(px,py));x.closePath();x.globalAlpha=.6;x.fill();x.globalAlpha=1}
  const p=(a,b)=>({x:a,y:b}),pl=a=>a.map(([a1,b1])=>p(a1,b1));
- const L={eA:{out:p(278,562),in:p(400,566),iris:p(340,560),irisR:26,ala:p(412,700),up:pl(bA.up),lo:pl(bA.lo)},
-  eB:{out:p(622,562),in:p(500,566),iris:p(560,560),irisR:26,ala:p(488,700),up:pl(bB.up),lo:pl(bB.lo)},
-  top:p(450,300),chin:p(450,958),cheekA:p(182,590),cheekB:p(718,590),jawA:p(238,830),jawB:p(662,830),foreA:p(280,345),foreB:p(620,345),skinA:p(290,690),skinB:p(610,690),src:'demo'};
+ const L={eA:{...eyes[0],irisR:26,ala:p(C-ala-12,ny-6),up:pl(bA.up),lo:pl(bA.lo)},
+  eB:{...eyes[1],irisR:26,ala:p(C+ala+12,ny-6),up:pl(bB.up),lo:pl(bB.lo)},
+  nose:p(C,ny),top:p(C,f.top+50),chin:p(C,f.chin-2),cheekA:p(C-f.cw,600),cheekB:p(C+f.cw,600),jawA:p(C-f.jw,f.jy),jawB:p(C+f.jw,f.jy),
+  foreA:p(C-f.fw*.95,f.top+95),foreB:p(C+f.fw*.95,f.top+95),skinA:p(C-f.cw*.6,690),skinB:p(C+f.cw*.6,690),src:'demo',sig:demoSig()};
  return{c,L};
+}
+function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者選的值
+ const d=demoFace();img=d.c;LM=d.L;G=buildGeom(d.L);
+ S.faceAuto=S.face||'oval';S.face=S.faceAuto;S.eyeAuto=S.eye;S.depthAuto=S.depth||2;S.depth=S.depthAuto;
 }
 // 手動點選：偵測不到臉時的備用方式
 const MANUAL_STEPS=['畫面左邊那隻眼睛的外眼角','畫面左邊那隻眼睛的內眼角','畫面右邊那隻眼睛的內眼角','畫面右邊那隻眼睛的外眼角','畫面左側鼻翼','畫面右側鼻翼'];
@@ -585,7 +642,7 @@ $('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;shots[STEPS[step
 $('skipShot').onclick=()=>{if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
 $('camDone').onclick=()=>{if(!shots.front){$('camTip').textContent='請先拍正臉，正臉是用來分析的';return}closeCam();processImage(shots.front,'正臉照片檢查')};
 function startManual(why){manual=[];LM=null;G=null;say(`${why}改用手動：請依序點 6 個位置。現在請點：${MANUAL_STEPS[0]}`);update()}
-$('demo').onclick=()=>{cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();const d=demoFace();img=d.c;cv.width=900;cv.height=1100;manual=null;say('');setFace(d.L)};
+$('demo').onclick=()=>{cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();cv.width=900;cv.height=1100;manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update()};
 
 function sampleSkin(L){
  const x=img.getContext('2d'),r=Math.max(3,Math.round(G.irisD*.35));let R=0,Gr=0,B=0,n=0;
@@ -733,6 +790,7 @@ function draw(){
 
 // ---------- 更新畫面 ----------
 function update(){
+ if(LM&&LM.src==='demo'&&LM.sig!==demoSig())refreshDemo();
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlc','glc'],['cTech','tech']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
  $('bCompare').textContent=S.compare?'看試戴':'看原圖';
@@ -762,8 +820,8 @@ function update(){
  }else stats='<div class="stat"><b>—</b><span>先上傳照片或用示範臉</span></div>',notes=[FACE_WHY[S.face]||'選一個臉型看搭配原則'];
  $('stats').innerHTML=stats;$('notes').innerHTML=notes.filter(Boolean).map(n=>`<li>${n}</li>`).join('');
  $('glMore').hidden=S.gl==='none';$('bGl').setAttribute('aria-pressed',S.showGl);$('bGl').hidden=S.gl==='none';
- $('eyeAuto').textContent=S.eyeAuto?`（照片估計：${EYES[S.eyeAuto]}，可手動改）`:'';
- $('skinAuto').textContent=S.depthAuto?`（照片估計：${DEPTH[S.depthAuto]}，受燈光影響，可手動改）`:'';
+ $('eyeAuto').textContent=S.eyeAuto&&LM&&LM.src==='auto'?`（照片估計：${EYES[S.eyeAuto]}，可手動改）`:'';
+ $('skinAuto').textContent=S.depthAuto&&LM&&LM.src==='auto'?`（照片估計：${DEPTH[S.depthAuto]}，受燈光影響，可手動改）`:'';
  $('recs').innerHTML=recs.slice(0,3).map((r,i)=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}"><span class="sc">${r.sc.toFixed(1)} 分</span><b>${i+1}. ${r.name}</b><p>${r.feel}${r.why.length?'。'+r.why.join('，'):''}</p></button>`).join('')
   +`<p class="small">其他眉形：${recs.slice(3).map(r=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}" style="display:inline-block;width:auto;min-height:36px;padding:4px 12px;margin:2px">${r.name}</button>`).join('')}</p>`;
  const bad=CONTRA.filter(([k])=>S.contra[k]).map(([,v])=>v);
