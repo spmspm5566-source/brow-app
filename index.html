@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>眉形推薦助手</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#3a2519">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="眉形推薦">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="claude:search" content="給紋眉師用的眉形推薦網頁 App，可安裝到手機主畫面。現場拍照有對位框與部位提示，或從相簿選照片後自動框出臉部並檢查品質；判斷臉型比例，依膚色、五官、眼鏡和想呈現的感覺推薦眉形、技法與色料，疊圖試戴，收藏多款並排比較讓客人選定，諮詢紀錄存在手機。類似虛擬試妝或 AR 眉形試戴工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#17110e);--ink:light-dark(#2a1c15,#f3e9e3);--soft:light-dark(#6f5d53,#c5b3a8);
+--band:light-dark(#3a2519,#0f0a08);--bandink:#f6ede7;--card:light-dark(#f7f1ed,#241a15);--line:light-dark(#e6d9d1,#3a2c24);
+--acc:light-dark(#9b2f5a,#e27aa3);--acc2:light-dark(#c69a7f,#a9806a);--warn:light-dark(#a3261c,#ff8a7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:var(--bandink);padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 18px calc(16px + env(safe-area-inset-left))}
+main{padding-left:calc(16px + env(safe-area-inset-left))!important;padding-right:calc(16px + env(safe-area-inset-right))!important}
+footer{padding-bottom:calc(32px + env(safe-area-inset-bottom))!important}
+.looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.look{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:grid}
+.look.pick{border:3px solid var(--acc)}.look img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;cursor:pointer}
+.look .lb{padding:6px 8px;font-size:13px;line-height:1.4}.look .lb b{font-size:15px;display:block}
+.look .bt{display:flex;flex-wrap:wrap;gap:4px;padding:0 8px 8px}.look .bt button{min-height:38px;padding:4px 10px;font-size:13px}
+.badge{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-inline-start:4px}
+.recs{display:grid;gap:8px}.recs .it{display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
+.recs img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none}.recs .tx{flex:1}.recs .tx b{display:block}
+input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%;max-width:320px}
+#install[hidden]{display:none}
+#cam{position:fixed;inset:0;background:#0d0907;color:#fff;z-index:50;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#cam[hidden],#cropBar[hidden]{display:none}
+#cam .top{padding:12px 16px}#cam .top b{font-size:20px;display:block}#cam .top span{font-size:15px;color:#e8d8ce}
+#cam .vw{position:relative;overflow:hidden;display:grid;place-items:center}
+#vid{width:100%;height:100%;object-fit:cover}#vid.mir{transform:scaleX(-1)}
+.guide{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center}
+.oval{width:min(62vw,52vh);aspect-ratio:3/4;border:3px dashed rgba(255,255,255,.9);border-radius:50%;position:relative;box-shadow:0 0 0 200vmax rgba(0,0,0,.35)}
+.oval i{position:absolute;left:10%;right:10%;top:38%;border-top:2px solid #e27aa3}
+.oval em{position:absolute;left:0;right:0;top:calc(38% - 26px);text-align:center;font:500 13px "Noto Sans TC",sans-serif;font-style:normal;color:#ffd1e3}
+.oval.side{transform:translateX(6%) perspective(400px) rotateY(28deg)}
+.oval.close{aspect-ratio:auto;width:min(86vw,80vh);height:min(30vw,26vh);border-radius:40px}
+.oval.close i{top:55%}.oval.close em{top:calc(55% - 26px)}
+#light{position:absolute;left:12px;right:12px;bottom:12px;text-align:center;font-size:14px;background:rgba(0,0,0,.55);border-radius:10px;padding:6px}
+#light:empty{display:none}
+#cam .bot{padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+#cam .bot button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
+#snap{width:72px;height:72px;border-radius:50%!important;background:#fff!important;border:5px solid #e27aa3!important;padding:0!important}
+#shotRow{display:flex;gap:6px;flex-wrap:wrap}#shotRow img,#shots img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+#qc{display:grid;gap:4px}#qc p{margin:0;font-size:14px}#qc .bad{color:var(--warn);font-weight:700}#qc .warn{color:light-dark(#8a5a00,#ffcf7a)}#qc .ok{color:light-dark(#2d6b3c,#8fdca0)}
+details.tipbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+details.tipbox summary{cursor:pointer;font-weight:700;min-height:32px}
+details.tipbox ol,details.tipbox ul{margin:6px 0;padding-inline-start:1.3em;font-size:15px}
+header .in,main{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 6px;font-weight:900}
+header p{margin:0;color:#d9c6ba;max-width:62ch}
+main{padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:12px}}
+.stage{display:grid;gap:10px}
+.cv{position:relative;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.msg{position:absolute;inset:auto 10px 10px 10px;background:rgba(20,12,9,.82);color:#fff;padding:8px 12px;border-radius:10px;font-size:14px}
+.msg:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid var(--acc2);outline-offset:2px}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.btn{position:relative;display:inline-flex;align-items:center}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:20px;margin:0 0 10px;line-height:1.25}
+h3{font-size:16px;margin:14px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:40px;padding:6px 13px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.small{font-size:13px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:20px;line-height:1.2}
+.stat span{font-size:13px;color:var(--soft)}
+.rec{display:grid;gap:8px}
+.rec button{display:block;width:100%;text-align:start;border-radius:12px;padding:10px 14px;background:var(--bg)}
+.rec button[aria-pressed=true]{border:2px solid var(--acc)}
+.rec b{font-size:17px}.rec .sc{float:right;color:var(--acc);font-weight:700}
+.rec p{margin:4px 0 0;font-size:14px;color:var(--soft)}
+label.sl{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.2em;gap:8px;align-items:center;font-size:15px;margin:6px 0}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:auto;min-height:44px;padding:6px 12px 6px 8px;display:inline-flex;gap:8px;align-items:center;font-size:14px}
+.sw i{display:inline-block;width:24px;height:24px;border-radius:50%;border:1px solid var(--line)}
+.sw button[aria-pressed=true]{border:2px solid var(--acc)}
+.warn{color:var(--warn);font-weight:500}
+ul.tips{margin:6px 0 0;padding-inline-start:1.2em}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.6 "Noto Sans TC",sans-serif;overflow-x:auto}
+.checks label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.checks input{width:20px;height:20px;accent-color:var(--acc)}
+footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>眉形推薦助手</h1>
+<p>給紋眉師諮詢用：拍客人正臉照片，看臉型比例、推薦眉形與色料，直接疊在照片上試戴。照片只在這台裝置上處理，不會上傳。</p>
+</div></header>
+<main>
+<div class="stage">
+  <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="msg" id="msg"></div></div>
+  <div class="row">
+    <button class="pri" id="camBtn">現場拍照</button>
+    <label class="btn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
+    <button id="demo">用示範臉</button>
+  </div>
+  <div id="cropBar" class="row" hidden>
+    <p class="small" style="margin:0;flex-basis:100%">拖曳框移動位置。框到整張臉：上到髮際線、下到下巴、左右包含耳朵。</p>
+    <label class="sl" style="flex:1 1 260px">框的大小<input type="range" id="rCrop" min="0.6" max="1.6" step="0.02" value="1"><output id="oCrop"></output></label>
+    <button class="pri" id="cropOk">確定裁切</button><button id="cropSkip">用整張照片</button>
+  </div>
+  <div id="qc"></div>
+  <div id="shots"></div>
+  <details class="tipbox">
+    <summary>拍照要拍哪些部位？</summary>
+    <ol>
+      <li><b>正臉（必拍，用來分析）：</b>上到髮際線、下到下巴、左右包含耳朵，眼睛平視鏡頭。</li>
+      <li><b>左側 45 度、右側 45 度：</b>看眉骨高低和眉尾走向。需要的話可再加拍正側面。</li>
+      <li><b>雙眉特寫：</b>鼻頭到額頭，兩邊眉毛都在畫面裡，看毛流、疏密和舊紋眉的顏色。</li>
+    </ol>
+    <ul>
+      <li>卸妝或只留淡妝，眉毛不要畫，關閉美顏濾鏡。</li>
+      <li>頭髮往後梳、瀏海夾起來，露出額頭和眉毛；先拿下眼鏡，眼鏡用 App 試戴。</li>
+      <li>表情放鬆，不要挑眉或皺眉，下巴不抬不壓。</li>
+      <li>坐在窗邊用自然光但避開直射陽光，或用環形燈；避免黃光、昏暗和一邊亮一邊暗。背景單純。</li>
+      <li>做完後用同樣的距離、角度和光線再拍一次，前後對照才準。</li>
+      <li>從相簿選照片時，臉寬最好有 300 像素以上（至少 200），頭歪不要超過 10 度。</li>
+    </ul>
+  </details>
+  <div class="row">
+    <button id="bGuide" aria-pressed="true">三點定位線</button>
+    <button id="bErase" aria-pressed="true">淡化原眉</button>
+    <button id="bCompare" aria-pressed="false">看原圖</button>
+    <button id="bGl" aria-pressed="true">顯示眼鏡</button>
+  </div>
+  <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。</p>
+</div>
+
+<div style="display:grid;gap:16px">
+<section>
+  <h2>1. 臉部比例分析</h2>
+  <div class="grid2" id="stats"></div>
+  <h3>臉型（自動判斷，可手動改）</h3>
+  <div class="chips" id="cFace"></div>
+  <ul class="tips small" id="notes"></ul>
+</section>
+
+<section>
+  <h2>2. 客人資料</h2>
+  <div class="grid2">
+    <label>客人稱呼<br><input type="text" id="who" placeholder="例如：王小姐" autocomplete="off"></label>
+    <label>預約日期<br><input type="date" id="appt" style="font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
+  </div>
+  <p class="small">填了之後，收藏的眉形和諮詢紀錄會依客人和預約日期分組，下次可以叫出來。</p>
+  <h3>膚色深淺 <span class="small" id="skinAuto"></span></h3>
+  <div class="chips" id="cDepth"></div>
+  <h3>冷暖調</h3>
+  <div class="chips" id="cTone"></div>
+  <p class="small">手腕血管偏藍紫多為冷調、偏綠多為暖調；戴銀飾好看偏冷，金飾好看偏暖。</p>
+  <h3>髮色</h3>
+  <div class="chips" id="cHair"></div>
+  <h3>膚質</h3>
+  <div class="chips" id="cSkin"></div>
+  <h3>原生眉毛</h3>
+  <div class="chips" id="cBrow"></div>
+  <h3>眼睛大小 <span class="small" id="eyeAuto"></span></h3>
+  <div class="chips" id="cEye"></div>
+  <h3>眼皮</h3>
+  <div class="chips" id="cLid"></div>
+  <h3>鼻樑與五官立體度</h3>
+  <div class="chips" id="cNose"></div>
+  <h3>眼鏡（有戴就選鏡框，會疊在照片上一起看）</h3>
+  <div class="chips" id="cGl"></div>
+  <div id="glMore">
+  <h3>鏡框粗細</h3><div class="chips" id="cGlw"></div>
+  <h3>鏡框大小</h3><div class="chips" id="cGls"></div>
+  <h3>鏡框顏色</h3><div class="chips" id="cGlc"></div>
+  </div>
+  <h3>客人想呈現的感覺</h3>
+  <div class="chips" id="cMood"></div>
+  <h3>其他</h3>
+  <div class="checks">
+    <label><input type="checkbox" id="dyeHair">常換髮色</label>
+    <label><input type="checkbox" id="wantHair">想要看得到毛流感</label>
+  </div>
+  <h3>施作前確認（有勾就跳出提醒）</h3>
+  <div class="checks" id="contra"></div>
+</section>
+
+<section>
+  <h2>3. 推薦眉形</h2>
+  <p class="small">點任何一款都能疊在照片上比較，推薦只是參考，最後由客人決定。</p>
+  <div class="rec" id="recs"></div>
+  <h3>技法與色料建議</h3>
+  <ul class="tips" id="tech"></ul>
+</section>
+
+<section>
+  <h2>4. 微調試戴</h2>
+  <h3>技法效果</h3>
+  <div class="chips" id="cTech"></div>
+  <label class="sl">粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
+  <label class="sl">眉峰高低<input type="range" id="rArch" min="-1" max="1" step="0.05"><output id="oArch"></output></label>
+  <label class="sl">眉尾長度<input type="range" id="rLen" min="-1" max="1" step="0.05"><output id="oLen"></output></label>
+  <label class="sl">濃淡<input type="range" id="rOp" min="0.3" max="1" step="0.05"><output id="oOp"></output></label>
+  <h3>色料</h3>
+  <div class="sw" id="sw"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="addLook">＋ 加入比較</button><span class="small" id="lookMsg"></span></div>
+</section>
+
+<section>
+  <h2>收藏比較：讓客人選</h2>
+  <p class="small">客人喜歡的每一款都按「加入比較」存一張預覽圖（含粗細、顏色、技法、眼鏡）。點圖片可以套回那一款再調整，最後按「選這款」。圖只存在這支手機。</p>
+  <div class="looks" id="looks"></div>
+  <div class="row" style="margin-top:10px"><button id="lookSheet">存成一張比較圖</button></div>
+</section>
+
+<section>
+  <h2>5. 諮詢摘要</h2>
+  <pre id="sum"></pre>
+  <div class="row"><button id="copy">複製摘要</button><button id="shot">存試戴圖</button><span class="small" id="copied"></span></div>
+  <div class="row"><button class="pri" id="save">儲存這次諮詢</button></div>
+  <p class="small">紀錄只存在這支手機的瀏覽器裡，不會上傳。清除瀏覽器資料或刪除 App 時會一起消失。</p>
+</section>
+
+<section>
+  <h2>6. 諮詢紀錄</h2>
+  <div class="recs" id="hist"></div>
+</section>
+
+<section id="install" hidden>
+  <h2>安裝到手機主畫面</h2>
+  <div class="row"><button class="pri" id="installBtn" hidden>安裝 App</button></div>
+  <ul class="tips">
+    <li><b>iPhone：</b>用 Safari 開這個網址，點下方的「分享」，選「加入主畫面」。</li>
+    <li><b>安卓：</b>用 Chrome 開這個網址，點右上角「⋮」，選「安裝應用程式」或「加到主畫面」。</li>
+  </ul>
+  <p class="small">第一次開啟會下載約 19 MB 的辨識模型，之後沒有網路也能用。</p>
+</section>
+</div>
+</main>
+<div id="cam" hidden role="dialog" aria-label="拍照">
+  <div class="top"><b id="camTitle"></b><span id="camTip"></span></div>
+  <div class="vw"><video id="vid" playsinline muted autoplay></video><div class="guide"><div class="oval" id="oval"><em id="ovalTxt"></em><i></i></div></div><div id="light"></div></div>
+  <div class="bot">
+    <div id="shotRow"></div>
+    <button id="flip">換鏡頭</button><button id="snap" aria-label="拍照"></button><button id="skipShot">跳過這張</button>
+    <button id="camDone">完成，開始分析</button><button id="camClose">關閉</button>
+  </div>
+</div>
+<footer>版本 1.0。臉型門檻、眉形參數與推薦規則都是初版，需要紋眉師用真實客人照片校正。推薦只供參考，最後以紋眉師判斷為準。粗細的毫米數用黑眼球直徑約 11.7 mm 換算，是估計值。</footer>
+
+<script>
+{
+// ---------- 資料 ----------
+const FACES={round:'圓臉',square:'方臉',long:'長臉',oval:'鵝蛋臉',heart:'心形臉',diamond:'菱形臉'};
+const SHAPES=[
+ {id:'std',name:'標準眉',feel:'自然、有氣質，日常上班上學都適合',arch:.35,tail:.05,th:1,taper:.4,curve:1},
+ {id:'flat',name:'一字平眉',feel:'韓系清新、減齡，可縮短臉的長度',arch:.06,tail:-.02,th:1.08,taper:.62,curve:.6,peakT:.72},
+ {id:'arch',name:'小挑眉',feel:'俐落有精神，讓臉看起來有稜角、拉長',arch:.62,tail:.12,th:.95,taper:.35,curve:.35,peakT:.64},
+ {id:'willow',name:'柳葉眉',feel:'古典、柔和，修飾寬額頭與尖下巴',arch:.38,tail:-.08,th:.78,taper:.22,curve:1},
+ {id:'sword',name:'劍眉',feel:'英氣、有個性，線條偏直、眉尾上揚',arch:.18,tail:.38,th:.95,taper:.45,curve:.2,peakT:.85},
+ {id:'euro',name:'小歐美眉',feel:'柔和親切、立體，眉毛較粗、眉峰不尖',arch:.45,tail:.08,th:1.18,taper:.42,curve:.75},
+ {id:'moon',name:'彎月眉',feel:'線條平緩圓潤，讓剛硬或高顴骨的輪廓變柔和',arch:.48,tail:-.04,th:.95,taper:.35,curve:1,peakT:.55}];
+const FACE_SCORE={
+ round:{arch:3,sword:2,euro:2,std:1,flat:-2},
+ square:{moon:3,euro:2,willow:1,std:1,flat:-1},
+ long:{flat:3,std:1,euro:1,arch:-2,sword:-1},
+ oval:{std:3,euro:1,willow:1,flat:1,moon:1},
+ heart:{willow:3,std:1,moon:1,arch:-1},
+ diamond:{moon:3,willow:1,std:1,arch:-1,sword:-1}};
+const FACE_WHY={
+ round:'圓臉臉頰較有肉，有角度、眉峰拉高的眉形能拉長臉型；粗平眉會更顯圓',
+ square:'方臉下顎線條明顯，弧度柔和、略上揚的眉能讓輪廓變柔；太細的眉會頭重腳輕',
+ long:'長臉適合平直、稍加長加粗的眉，視覺上縮短臉長；眉峰不要挑太高',
+ oval:'鵝蛋臉比例均衡，順著眉骨的標準眉最能突顯原本條件',
+ heart:'心形臉額頭寬、下巴尖，淺彎的柳葉眉可修飾額頭、弱化下巴稜角',
+ diamond:'菱形臉顴骨高，弧度平緩的眉能讓臉部線條柔和、不顯刻薄'};
+const MOODS={soft:'溫柔自然',lively:'活潑可愛',elegant:'有氣質',steady:'穩重成熟',smart:'知性幹練',cool:'個性英氣',classic:'古典優雅'};
+const EYES={big:'大眼',mid:'中等',small:'小眼'};
+const LIDS={double:'雙眼皮',inner:'內雙',single:'單眼皮'};
+const NOSE={high:'鼻樑高挺、五官立體',mid:'適中',flat:'鼻樑較低、五官柔和'};
+const GL={none:'不戴',round:'圓框',square:'方框',cat:'貓眼框',semi:'半框（眉線框）',rimless:'無框'};
+const GLW={thin:'細框',mid:'中等',thick:'粗框'};
+const GLS={small:'小',std:'標準',big:'大'};
+const GLC={black:'黑',tort:'玳瑁',gold:'金屬金',clear:'透明'};
+const GLC_HEX={black:'#1c1716',tort:'#5b3a24',gold:'#b8955a',clear:'rgba(190,195,205,.7)'};
+// 鏡框規則：鏡框上緣順著眉形、眉毛一半以上露在框上（Perfect Corp、For Eyes 文章）
+const GL_SCORE={round:{moon:1,willow:1,std:1},square:{flat:2,sword:1},cat:{arch:2,euro:1},semi:{std:1}};
+const GL_WHY={round:'圓框的弧線和彎月眉、柳葉眉、標準眉的弧度呼應',square:'方框上緣平直，搭平眉或劍眉線條一致',cat:'貓眼框外角上揚，適合眉峰明顯的挑眉，眉峰高才有空間',semi:'半框的上緣要落在眉毛下方，不要和眉毛重疊，否則額頭看起來更重',rimless:'無框存在感低，眉形眉色決定整體精神，眉毛不宜太淡'};
+// 五官規則是初版，需紋眉師校正
+const FEAT_SCORE={big:{willow:1,euro:1},small:{euro:-1,flat:1,std:1},single:{flat:2,sword:1,arch:-1},inner:{flat:1,std:1},high:{euro:1,arch:1},flat:{std:1,flat:1,moon:1,euro:-1,arch:-1}};
+const FEAT_WHY={big:'眼睛大、有神，細柳眉或稍粗的眉都撐得住',small:'眼睛較小，眉不要太粗太深，免得搶走眼睛',single:'單眼皮眼皮較厚、眉眼距常較寬，平直或微揚的眉較協調，眉峰不宜太高',inner:'內雙適合平緩一點的眉',high:'鼻樑高挺、輪廓深，有眉峰的歐美眉或挑眉淡妝也好看',flat:'五官柔和、較平面，柔和的標準眉或平眉較自然；歐美挑眉要搭較濃的妝'};
+const MOOD_SCORE={soft:{std:2,moon:1,willow:1},lively:{flat:2,euro:1},elegant:{std:2,willow:1,moon:1},steady:{std:1,sword:1,moon:1,euro:1},smart:{arch:1,sword:1,std:1},cool:{sword:2,arch:1},classic:{willow:2,moon:1}};
+const DEPTH={1:'很白',2:'白皙',3:'中等',4:'小麥',5:'深'};
+const TONE={cool:'冷調',warm:'暖調',neutral:'中性',unk:'不確定'};
+const HAIR={black:'黑',dark:'深棕',brown:'棕',light:'淺棕／染淺'};
+const SKIN={oily:'油性',combo:'混合',dry:'乾性',sens:'敏感'};
+const BROW={thick:'濃密',normal:'普通',thin:'稀疏',old:'有舊紋眉'};
+const TECHS={powder:'霧眉',hair:'飄眉（線條）',combo:'飄霧眉'};
+const COLORS=[
+ {id:'ash',name:'灰棕',hex:'#6d625a'},{id:'cool',name:'冷棕',hex:'#5a4738'},{id:'nat',name:'自然棕',hex:'#6b4a33'},
+ {id:'caramel',name:'焦糖棕',hex:'#8b5d3b'},{id:'chest',name:'栗棕',hex:'#5c3522'},{id:'dark',name:'深咖',hex:'#3d2b22'},{id:'blackb',name:'黑棕',hex:'#2b211d'}];
+const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
+
+// ---------- 狀態 ----------
+let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false};
+let img=null,LM=null,G=null,manual=null,landmarker=null;
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const say=t=>{$('msg').textContent=t||''};
+
+// ---------- 介面 ----------
+function chips(el,map,key,after){
+ const box=$(el);
+ box.innerHTML=Object.entries(map).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=isNaN(+b.dataset.k)?b.dataset.k:+b.dataset.k;if(after)after();update()};
+}
+function syncChips(el,val){for(const b of $(el).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k==String(val)))}
+chips('cFace',FACES,'face',()=>{S.userShape=false});
+chips('cDepth',DEPTH,'depth',()=>{S.userColor=false});
+chips('cTone',TONE,'tone',()=>{S.userColor=false});
+chips('cHair',HAIR,'hair',()=>{S.userColor=false});
+chips('cSkin',SKIN,'skin',()=>{S.userTech=false});
+chips('cBrow',BROW,'brow',()=>{S.userTech=false});
+chips('cMood',MOODS,'mood',()=>{S.userShape=false});
+chips('cEye',EYES,'eye',()=>{S.userShape=false});
+chips('cLid',LIDS,'lid',()=>{S.userShape=false});
+chips('cNose',NOSE,'nose',()=>{S.userShape=false});
+chips('cGl',GL,'gl',()=>{S.userShape=false;S.showGl=true});
+chips('cGlw',GLW,'glw',()=>{S.userShape=false});
+chips('cGls',GLS,'gls',()=>{S.userShape=false});
+chips('cGlc',GLC,'glc');
+chips('cTech',TECHS,'tech',()=>{S.userTech=true});
+$('contra').innerHTML=CONTRA.map(([k,v])=>`<label><input type="checkbox" data-k="${k}">${v}</label>`).join('');
+$('contra').onchange=e=>{S.contra[e.target.dataset.k]=e.target.checked;update()};
+$('dyeHair').onchange=e=>{S.dye=e.target.checked;S.userColor=false;update()};
+$('wantHair').onchange=e=>{S.wantHair=e.target.checked;S.userTech=false;update()};
+$('sw').innerHTML=COLORS.map(c=>`<button data-k="${c.id}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
+$('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.k;S.userColor=true;update()};
+$('recs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.k;S.userShape=true;update()};
+for(const [id,key] of [['rTh','th'],['rArch','arch'],['rLen','len'],['rOp','op']])$(id).oninput=e=>{S[key]=+e.target.value;update()};
+const tog=(id,key)=>{$(id).onclick=()=>{S[key]=!S[key];update()}};
+tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');tog('bCompare','compare');
+$('copy').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copied').textContent='已複製'},()=>{$('copied').textContent='無法自動複製，請長按上方文字選取'})};
+
+// ---------- 幾何 ----------
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}),add=(a,b)=>({x:a.x+b.x,y:a.y+b.y}),mul=(a,k)=>({x:a.x*k,y:a.y*k});
+const dot=(a,b)=>a.x*b.x+a.y*b.y,len=a=>Math.hypot(a.x,a.y),dist=(a,b)=>len(sub(a,b)),mid=(a,b)=>mul(add(a,b),.5);
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+
+// 以雙眼外角建立臉部座標系，每一側再鏡像成「往外是 +x、往上是 -y」
+function buildGeom(L){
+ const O=mid(L.eA.out,L.eB.out),u=mul(sub(L.eB.out,L.eA.out),1/dist(L.eB.out,L.eA.out)),v={x:-u.y,y:u.x};
+ const toF=p=>({x:dot(sub(p,O),u),y:dot(sub(p,O),v)}),fromF=q=>add(O,add(mul(u,q.x),mul(v,q.y)));
+ const irisD=(L.eA.irisR+L.eB.irisR);
+ const side=(E,sgn)=>{const f=p=>{const q=toF(p);return{x:q.x*sgn,y:q.y}};
+  return{sgn,in:f(E.in),out:f(E.out),iris:f(E.iris),irisR:E.irisR,ala:f(E.ala),up:E.up.map(f),lo:E.lo.map(f),
+   back:q=>fromF({x:q.x*sgn,y:q.y})}};
+ const sides=[side(L.eA,-1),side(L.eB,1)];
+ const H=dist(L.top,L.chin),W=dist(L.cheekA,L.cheekB),J=dist(L.jawA,L.jawB),F=dist(L.foreA,L.foreB);
+ return{O,u,v,toF,fromF,irisD,sides,H,W,J,F,mm:irisD/11.7};
+}
+function classify(g){
+ const r=g.H/g.W,j=g.J/g.W,f=g.F/g.W;
+ if(r>=1.42)return'long';
+ if(j>=.86&&r<1.32)return'square';
+ if(r<1.26&&j<.86)return'round';
+ if(f-j>.1)return'heart';
+ if(f<.72&&j<.72)return'diamond';
+ return'oval';
+}
+function lineAtY(a,b,y){return a.x+(b.x-a.x)*(y-a.y)/((b.y-a.y)||1e-6)}
+
+// 計算一側的新眉形外框（鏡像座標）
+function browShape(sd,g,sh){
+ const D=g.irisD,eyeW=dist(sd.in,sd.out);
+ const thPx=(S.th||6.5)*g.mm*sh.th;
+ const baseY=sd.lo[0].y;
+ const hc={x:sd.in.x-eyeW*.04,y:baseY-thPx/2};
+ const arch=(sh.arch+S.arch*.3)*D;
+ const py=hc.y-arch;
+ const irisOuter={x:sd.iris.x+sd.irisR,y:sd.iris.y};
+ let px=lineAtY(sd.ala,irisOuter,py);
+ const ty=hc.y-(sh.tail+S.arch*.08)*D;
+ let tx=lineAtY(sd.ala,sd.out,ty);
+ tx=hc.x+(tx-hc.x)*(1+S.len*.12);
+ if(sh.peakT)px=hc.x+(tx-hc.x)*sh.peakT;
+ const P=[hc,{x:px,y:py},{x:tx,y:ty}];
+ // Catmull-Rom 與折線混合
+ const N=48,pts=[];
+ for(let i=0;i<=N;i++){
+  const t=i/N,seg=t<(px-hc.x)/(tx-hc.x)?0:1;
+  const t0=seg?(px-hc.x)/(tx-hc.x):0,t1=seg?1:(px-hc.x)/(tx-hc.x),lt=(t-t0)/(t1-t0);
+  const a=P[seg],b=P[seg+1];
+  const lin=lerp(a,b,lt);
+  const p0=P[Math.max(0,seg-1)],p3=P[Math.min(2,seg+2)];
+  const t2=lt*lt,t3=t2*lt;
+  const cr={x:.5*((2*a.x)+(-p0.x+b.x)*lt+(2*p0.x-5*a.x+4*b.x-p3.x)*t2+(-p0.x+3*a.x-3*b.x+p3.x)*t3),
+            y:.5*((2*a.y)+(-p0.y+b.y)*lt+(2*p0.y-5*a.y+4*b.y-p3.y)*t2+(-p0.y+3*a.y-3*b.y+p3.y)*t3)};
+  pts.push(lerp(lin,cr,sh.curve));
+ }
+ const pk=(px-hc.x)/(tx-hc.x),up=[],lo=[],ws=[],ns=[];
+ for(let i=0;i<=N;i++){
+  const t=i/N,p=pts[i],q=pts[Math.min(N,i+1)],r=pts[Math.max(0,i-1)];
+  let d=sub(q,r);d=mul(d,1/(len(d)||1));const n={x:-d.y,y:d.x};
+  let w=t<pk?thPx*(1-.08*t/pk):thPx*.92*(1-(1-sh.taper)*Math.pow((t-pk)/(1-pk),1.15));
+  w*=.6+.4*Math.min(1,t/.07);
+  up.push(add(p,mul(n,-w*.55)));lo.push(add(p,mul(n,w*.45)));ws.push(w);ns.push(n);
+ }
+ return{pts,up,lo,ws,ns,key:P,thPx};
+}
+
+// ---------- 特徵點來源 ----------
+const IDX={A:{out:33,in:133,iris:468,ir:[469,471],ala:129,up:[107,66,105,63,70],lo:[55,65,52,53,46]},
+           B:{out:263,in:362,iris:473,ir:[474,476],ala:358,up:[336,296,334,293,300],lo:[285,295,282,283,276]}};
+function fromMediaPipe(lm,w,h){
+ const P=i=>({x:lm[i].x*w,y:lm[i].y*h});
+ const eye=k=>{const s=IDX[k];return{out:P(s.out),in:P(s.in),iris:P(s.iris),irisR:dist(P(s.ir[0]),P(s.ir[1]))/2,ala:P(s.ala),up:s.up.map(P),lo:s.lo.map(P)}};
+ let eA=eye('A'),eB=eye('B');
+ if(eA.out.x>eB.out.x)[eA,eB]=[eB,eA];
+ const pair=(a,b)=>{const p=P(a),q=P(b);return p.x<q.x?[p,q]:[q,p]};
+ const [cheekA,cheekB]=pair(234,454),[jawA,jawB]=pair(172,397),[foreA,foreB]=pair(54,284),[skinA,skinB]=pair(50,280);
+ return{eA,eB,nose:P(1),top:P(10),chin:P(152),cheekA,cheekB,jawA,jawB,foreA,foreB,skinA,skinB,src:'auto'};
+}
+// 示範臉（畫出來的插圖，特徵點是手動設定）
+function demoFace(){
+ const c=document.createElement('canvas');c.width=900;c.height=1100;const x=c.getContext('2d');
+ x.fillStyle='#d9cfc8';x.fillRect(0,0,900,1100);
+ x.fillStyle='#2b1d17';x.beginPath();x.ellipse(450,560,330,450,0,0,Math.PI*2);x.fill();
+ x.fillStyle='#e8c1a4';x.beginPath();x.ellipse(170,620,40,70,0,0,7);x.ellipse(730,620,40,70,0,0,7);x.fill();
+ x.beginPath();x.moveTo(180,560);x.bezierCurveTo(175,260,725,260,720,560);x.bezierCurveTo(715,760,640,930,450,960);x.bezierCurveTo(260,930,185,760,180,560);x.fill();
+ x.fillStyle='#2b1d17';x.beginPath();x.moveTo(170,520);x.bezierCurveTo(200,200,700,200,730,520);x.bezierCurveTo(640,330,420,300,300,380);x.bezierCurveTo(240,420,200,470,170,520);x.fill();
+ for(const [cx,dir] of [[340,-1],[560,1]]){
+  x.fillStyle='#fff';x.beginPath();x.moveTo(cx-60*dir*-1,563);x.quadraticCurveTo(cx,525,cx+60*dir*-1,566);x.quadraticCurveTo(cx,590,cx-60*dir*-1,563);x.fill();
+  x.fillStyle='#4a2f22';x.beginPath();x.arc(cx,560,26,0,7);x.fill();x.fillStyle='#120c09';x.beginPath();x.arc(cx,560,11,0,7);x.fill();
+  x.strokeStyle='#3a2519';x.lineWidth=4;x.beginPath();x.moveTo(cx-62,562);x.quadraticCurveTo(cx,522,cx+62,562);x.stroke();
+ }
+ x.fillStyle='#8a6a5a';
+ const bA={up:[[398,492],[370,482],[340,476],[310,478],[275,490]],lo:[[398,510],[370,503],[340,499],[310,501],[278,505]]};
+ const mir=a=>a.map(([px,py])=>[900-px,py]);const bB={up:mir(bA.up),lo:mir(bA.lo)};
+ for(const b of [bA,bB]){x.beginPath();b.up.forEach(([px,py],i)=>i?x.lineTo(px,py):x.moveTo(px,py));[...b.lo].reverse().forEach(([px,py])=>x.lineTo(px,py));x.closePath();x.globalAlpha=.55;x.fill();x.globalAlpha=1}
+ x.strokeStyle='#b88a72';x.lineWidth=4;x.beginPath();x.moveTo(440,580);x.quadraticCurveTo(430,660,412,700);x.quadraticCurveTo(450,722,488,700);x.stroke();
+ x.fillStyle='#c4706a';x.beginPath();x.moveTo(390,800);x.quadraticCurveTo(450,775,510,800);x.quadraticCurveTo(450,845,390,800);x.fill();
+ x.fillStyle='rgba(230,140,130,.18)';x.beginPath();x.arc(290,700,55,0,7);x.arc(610,700,55,0,7);x.fill();
+ const p=(a,b)=>({x:a,y:b}),pl=a=>a.map(([a1,b1])=>p(a1,b1));
+ const L={eA:{out:p(278,562),in:p(400,566),iris:p(340,560),irisR:26,ala:p(412,700),up:pl(bA.up),lo:pl(bA.lo)},
+  eB:{out:p(622,562),in:p(500,566),iris:p(560,560),irisR:26,ala:p(488,700),up:pl(bB.up),lo:pl(bB.lo)},
+  top:p(450,300),chin:p(450,958),cheekA:p(182,590),cheekB:p(718,590),jawA:p(238,830),jawB:p(662,830),foreA:p(280,345),foreB:p(620,345),skinA:p(290,690),skinB:p(610,690),src:'demo'};
+ return{c,L};
+}
+// 手動點選：偵測不到臉時的備用方式
+const MANUAL_STEPS=['畫面左邊那隻眼睛的外眼角','畫面左邊那隻眼睛的內眼角','畫面右邊那隻眼睛的內眼角','畫面右邊那隻眼睛的外眼角','畫面左側鼻翼','畫面右側鼻翼'];
+function fromManual(pts){
+ const [ao,ai,bi,bo,na,nb]=pts,ew=(dist(ao,ai)+dist(bi,bo))/2;
+ const mk=(o,i,n)=>{const c=mid(o,i),r=ew*.2,dirOut=Math.sign(o.x-i.x);
+  const up=[0,.25,.5,.75,1].map(t=>({x:i.x+(o.x-i.x)*1.1*t,y:c.y-ew*(.62+.12*Math.sin(t*Math.PI*.9))}));
+  const lo=up.map(q=>({x:q.x,y:q.y+ew*.14}));return{out:o,in:i,iris:c,irisR:r,ala:n,up,lo}};
+ const eA=mk(ao,ai,na),eB=mk(bo,bi,nb),cx=(ao.x+bo.x)/2,ey=(ao.y+bo.y)/2,W=dist(ao,bo)*1.45;
+ return{eA,eB,top:{x:cx,y:ey-W*.6},chin:{x:cx,y:ey+W*.75},cheekA:{x:cx-W/2,y:ey},cheekB:{x:cx+W/2,y:ey},jawA:{x:cx-W*.4,y:ey+W*.5},jawB:{x:cx+W*.4,y:ey+W*.5},foreA:{x:cx-W*.35,y:ey-W*.45},foreB:{x:cx+W*.35,y:ey-W*.45},skinA:{x:ai.x-ew*.2,y:na.y},skinB:{x:bi.x+ew*.2,y:nb.y},src:'manual'};
+}
+cv.addEventListener('click',e=>{
+ if(!manual)return;
+ const r=cv.getBoundingClientRect(),p={x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};
+ manual.push(p);
+ if(manual.length<MANUAL_STEPS.length){say(`請點：${MANUAL_STEPS[manual.length]}`);draw();return}
+ const L=fromManual(manual);manual=null;say('');setFace(L);
+});
+
+// ---------- 載入 MediaPipe（模型和程式都放在這個頁面自己的檔案裡） ----------
+async function getLandmarker(){
+ if(landmarker)return landmarker;
+ say('第一次使用要載入臉部辨識模型（約 19 MB），請稍候…');
+ const mp=await import(new URL('vision_bundle.mjs',location.href).href);
+ const res=await fetch(new URL('face_landmarker.task',location.href));
+ const total=+res.headers.get('content-length')||3758596,reader=res.body.getReader(),parts=[];let got=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;say(`載入模型中… ${Math.min(100,Math.round(got/total*100))}%`)}
+ const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
+ say('啟動辨識引擎…');
+ const files={wasmLoaderPath:new URL('vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('vision_wasm_internal.wasm',location.href).href};
+ landmarker=await mp.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
+ return landmarker;
+}
+// ---------- 照片流程：偵測 → 檢查 → 裁切 → 分析 ----------
+let cropR=null,cropSrc=null,drag=null,shots={};
+async function detectOn(c){const lmk=await getLandmarker(),r=lmk.detect(c);return r.faceLandmarks&&r.faceLandmarks[0]?fromMediaPipe(r.faceLandmarks[0],c.width,c.height):null}
+function fitCanvas(src,w,h,max){const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c}
+function lum(c,p,r){const d=c.getContext('2d').getImageData(Math.max(0,Math.round(p.x-r)),Math.max(0,Math.round(p.y-r)),Math.max(1,r*2),Math.max(1,r*2)).data;let s=0,n=0;for(let i=0;i<d.length;i+=4){s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];n++}return s/n}
+// 照片品質檢查：臉的大小、歪斜、側臉、是否切到、光線
+function quality(L,c){
+ const out=[],W=dist(L.cheekA,L.cheekB),H=dist(L.top,L.chin);
+ if(W<200)out.push(['bad',`臉太小或解析度不足（臉寬約 ${W|0} 像素，至少要 200，最好 300 以上）：請靠近一點拍，或用原始照片`]);
+ else if(W<300)out.push(['warn',`臉寬約 ${W|0} 像素，可以分析，但 300 以上眉毛細節會更清楚`]);
+ const roll=Math.abs(Math.atan2(L.eB.out.y-L.eA.out.y,L.eB.out.x-L.eA.out.x)*180/Math.PI);
+ if(roll>20)out.push(['bad',`頭歪約 ${roll|0} 度，請把頭擺正重拍`]);else if(roll>10)out.push(['warn',`頭歪約 ${roll|0} 度，已自動校正，建議擺正重拍`]);
+ if(L.nose){const a=dist(L.nose,L.cheekA),b=dist(L.nose,L.cheekB),asym=Math.abs(a-b)/(a+b);
+  if(asym>.22)out.push(['bad','臉太側了，分析需要正臉照']);else if(asym>.12)out.push(['warn','臉有點側，左右比例可能不準，建議正臉重拍'])}
+ if(L.top.y-H*.25<0)out.push(['warn','額頭或髮際線被切到，請把整張臉放進畫面']);
+ if(L.chin.y>c.height-2)out.push(['bad','下巴被切到，請把整張臉放進畫面']);
+ const r=Math.max(3,W*.04),la=lum(c,L.skinA,r),lb=lum(c,L.skinB,r);
+ if((la+lb)/2<70)out.push(['warn','光線偏暗，膚色判斷會不準，請到窗邊或開燈']);
+ if(Math.abs(la-lb)>40)out.push(['warn','一邊亮一邊暗，請讓光從正面照，膚色判斷才準']);
+ if(!out.length)out.push(['ok','照片可以分析：臉的大小、角度和光線都適合']);
+ return out;
+}
+function showQC(list,title){$('qc').innerHTML=(title?`<p><b>${title}</b></p>`:'')+list.map(([l,t])=>`<p class="${l}">${l==='bad'?'✕':l==='warn'?'！':'✓'} ${t}</p>`).join('')}
+function autoCrop(L,c){const W=dist(L.cheekA,L.cheekB),H=dist(L.top,L.chin),cx=(L.cheekA.x+L.cheekB.x)/2;
+ let y0=L.top.y-H*.42,y1=L.chin.y+H*.12,w=W*1.42;const h=y1-y0;
+ return clampCrop({x:cx-w/2,y:y0,w,h},c)}
+function clampCrop(r,c){const w=Math.min(r.w,c.width),h=Math.min(r.h,c.height);return{x:Math.max(0,Math.min(c.width-w,r.x)),y:Math.max(0,Math.min(c.height-h,r.y)),w,h,base:r.base||{w:r.w,h:r.h}}}
+async function processImage(c,label){
+ img=c;cropSrc=c;LM=null;G=null;manual=null;cv.width=c.width;cv.height=c.height;cropR=null;draw();
+ let L=null;
+ try{L=await detectOn(c)}catch(err){console.error(err);$('qc').innerHTML='';startManual('這個環境無法啟動自動辨識。');return}
+ showQC(L?quality(L,c):[['bad','照片裡找不到臉：請用正臉、光線充足、眉毛沒被瀏海遮住的照片']],label);
+ cropR=L?autoCrop(L,c):clampCrop({x:c.width*.1,y:c.height*.05,w:c.width*.8,h:c.height*.9},c);
+ $('rCrop').value=1;$('oCrop').textContent='100%';$('cropBar').hidden=false;
+ say('我先框好臉部範圍，可以拖曳調整，再按「確定裁切」');draw();
+}
+async function finishCrop(useWhole){
+ const r=useWhole?{x:0,y:0,w:cropSrc.width,h:cropSrc.height}:cropR,t=document.createElement('canvas');
+ const k=Math.min(1,1200/Math.max(r.w,r.h));t.width=Math.round(r.w*k);t.height=Math.round(r.h*k);
+ t.getContext('2d').drawImage(cropSrc,r.x,r.y,r.w,r.h,0,0,t.width,t.height);
+ cropR=null;$('cropBar').hidden=true;img=t;cv.width=t.width;cv.height=t.height;say('分析中…');draw();
+ let L=null;try{L=await detectOn(t)}catch(e){}
+ if(!L){startManual('裁切後找不到臉。');return}
+ say('');showQC(quality(L,t),'照片檢查');setFace(L);
+}
+$('cropOk').onclick=()=>finishCrop(false);$('cropSkip').onclick=()=>finishCrop(true);
+$('rCrop').oninput=e=>{if(!cropR)return;const k=+e.target.value,cx=cropR.x+cropR.w/2,cy=cropR.y+cropR.h/2,w=cropR.base.w*k,h=cropR.base.h*k;
+ cropR=clampCrop({x:cx-w/2,y:cy-h/2,w,h,base:cropR.base},cropSrc);$('oCrop').textContent=`${Math.round(k*100)}%`;draw()};
+const cvPt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+cv.addEventListener('pointerdown',e=>{if(!cropR)return;const p=cvPt(e);drag={p,r:{...cropR}};cv.setPointerCapture(e.pointerId);e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!drag||!cropR)return;const p=cvPt(e);cropR=clampCrop({...drag.r,x:drag.r.x+p.x-drag.p.x,y:drag.r.y+p.y-drag.p.y},cropSrc);draw()});
+cv.addEventListener('pointerup',()=>{drag=null});
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;e.target.value='';
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{const c=fitCanvas(im,im.naturalWidth,im.naturalHeight,1600);URL.revokeObjectURL(url);shots={};renderShots();processImage(c,'照片檢查')};
+ im.src=url;
+};
+// ---------- 現場拍照 ----------
+const STEPS=[
+ {key:'front',name:'正臉（必拍）',tip:'臉放進框內，眉毛對齊粉紅線；眼睛平視、表情放鬆、不要挑眉',g:''},
+ {key:'l45',name:'左側 45 度',tip:'請客人往左轉約 45 度，看得到眉骨和眉尾',g:'side'},
+ {key:'r45',name:'右側 45 度',tip:'請客人往右轉約 45 度，看得到眉骨和眉尾',g:'side'},
+ {key:'close',name:'雙眉特寫',tip:'鏡頭靠近，兩邊眉毛放進框內，看清毛流和舊紋眉顏色',g:'close'}];
+let stream=null,step=0,facing='environment',lightTimer=null;
+function setStep(i){step=i;const s=STEPS[i];$('camTitle').textContent=`第 ${i+1}/${STEPS.length} 張：${s.name}`;$('camTip').textContent=s.tip;
+ $('oval').className='oval '+s.g;$('ovalTxt').textContent=s.g==='close'?'兩邊眉毛放這條線上':'眉毛對齊這條線';$('skipShot').hidden=i===0;
+ $('oval').style.transform=s.key==='r45'?'translateX(-6%) perspective(400px) rotateY(-28deg)':'';}
+function renderShots(){const h=Object.entries(shots).map(([k,c])=>`<img alt="${STEPS.find(s=>s.key===k).name}" src="${c.toDataURL('image/jpeg',.6)}">`).join('');$('shotRow').innerHTML=h;$('shots').innerHTML=h?`<p class="small" style="margin:4px 0">這次拍的照片（只存在這支手機）</p><div id="shotRowMain" style="display:flex;gap:6px;flex-wrap:wrap">${h}</div>`:''}
+async function startStream(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1440}},audio:false});
+ $('vid').srcObject=stream;$('vid').classList.toggle('mir',facing==='user');
+}
+$('camBtn').onclick=async()=>{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('file').click();return}
+ try{await startStream()}catch(err){say('這裡無法直接開相機。請按「從相簿選照片」，手機會讓你選擇「拍照」。');return}
+ shots={};renderShots();$('cam').hidden=false;setStep(0);
+ const t=document.createElement('canvas');t.width=t.height=24;const tx=t.getContext('2d',{willReadFrequently:true});
+ lightTimer=setInterval(()=>{const v=$('vid');if(!v.videoWidth)return;tx.drawImage(v,0,0,24,24);const d=tx.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];s/=576;
+  $('light').textContent=s<60?'光線太暗：請到窗邊或開燈':s>215?'光線太亮：請避開直射陽光':''},800);
+};
+function closeCam(){clearInterval(lightTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
+$('camClose').onclick=closeCam;
+$('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await startStream()}catch(e){}};
+$('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;shots[STEPS[step].key]=fitCanvas(v,v.videoWidth,v.videoHeight,1600);renderShots();
+ if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
+$('skipShot').onclick=()=>{if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
+$('camDone').onclick=()=>{if(!shots.front){$('camTip').textContent='請先拍正臉，正臉是用來分析的';return}closeCam();processImage(shots.front,'正臉照片檢查')};
+function startManual(why){manual=[];LM=null;G=null;say(`${why}改用手動：請依序點 6 個位置。現在請點：${MANUAL_STEPS[0]}`);update()}
+$('demo').onclick=()=>{cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();const d=demoFace();img=d.c;cv.width=900;cv.height=1100;manual=null;say('');setFace(d.L)};
+
+function sampleSkin(L){
+ const x=img.getContext('2d'),r=Math.max(3,Math.round(G.irisD*.35));let R=0,Gr=0,B=0,n=0;
+ for(const p of [L.skinA,L.skinB]){const d=x.getImageData(Math.round(p.x-r),Math.round(p.y-r),r*2,r*2).data;for(let i=0;i<d.length;i+=4){R+=d[i];Gr+=d[i+1];B+=d[i+2];n++}}
+ return[R/n,Gr/n,B/n];
+}
+function ita([r,g,b]){ // sRGB → Lab，算 ITA°
+ const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92};
+ const R=f(r),Gg=f(g),B=f(b),X=(R*.4124+Gg*.3576+B*.1805)/.95047,Y=R*.2126+Gg*.7152+B*.0722,Z=(R*.0193+Gg*.1192+B*.9505)/1.08883;
+ const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const L=116*h(Y)-16,bb=200*(h(Y)-h(Z));
+ return Math.atan2(L-50,bb)*180/Math.PI;
+}
+function setFace(L){
+ LM=L;G=buildGeom(L);
+ S.faceAuto=L.src==='manual'?null:classify(G);
+ const er=(dist(L.eA.in,L.eA.out)+dist(L.eB.in,L.eB.out))/2/G.W;S.eyeAuto=L.src==='manual'?null:er>.25?'big':er<.21?'small':'mid';if(S.eyeAuto)S.eye=S.eyeAuto;S.face=S.faceAuto||S.face||'oval';
+ const a=ita(sampleSkin(L));S.depthAuto=a>55?1:a>41?2:a>28?3:a>10?4:5;S.depth=S.depthAuto;
+ S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();
+}
+
+// ---------- 推薦 ----------
+function recommend(){
+ const notes=[],out=SHAPES.map(s=>{let sc=5+((FACE_SCORE[S.face]||{})[s.id]||0)*1.4+((MOOD_SCORE[S.mood]||{})[s.id]||0);
+  const why=[];if((FACE_SCORE[S.face]||{})[s.id]>0)why.push(`適合${FACES[S.face]}`);if((MOOD_SCORE[S.mood]||{})[s.id]>0)why.push(`符合「${MOODS[S.mood]}」`);
+  if(S.gl!=='none'){let v=(GL_SCORE[S.gl]||{})[s.id]||0;
+   if(S.glw==='thick'){if(s.th>=1.1)v+=1;if(s.th<.85)v-=1}
+   if(S.gls==='big'){if(s.arch<.15)v-=1;if(s.arch>.5)v+=.5}
+   sc+=v*.8;if(v>0)why.push(`配${GL[S.gl].replace(/（.*）/,'')}`);if(v<0&&S.gls==='big'&&s.arch<.15)why.push('大鏡框容易蓋住低平的眉')}
+  for(const f of [S.eye,S.lid,S.nose]){const v=(FEAT_SCORE[f]||{})[s.id]||0;sc+=v*.8;if(v>0)why.push(`配${({...EYES,...LIDS,...NOSE})[f].split('、')[0]}`)}
+  if(G){const sA=G.sides[0],ew=dist(sA.in,sA.out),gap=sA.iris.y-sA.irisR-sA.lo[2].y;
+   if(gap>ew*.75&&s.arch>.5){sc-=1;why.push('眉眼距已偏寬，眉峰不宜再拉高')}
+   if(gap<ew*.45&&s.th>1.05){sc-=1;why.push('眉眼距偏窄，太粗會壓眼')}}
+  return{...s,sc:Math.max(1,Math.min(10,sc)),why}}).sort((a,b)=>b.sc-a.sc);
+ return out;
+}
+function techAdvice(){
+ const t=[],c=[];let tech='powder';
+ if(S.brow==='thin'){tech='combo';t.push('原生眉稀疏：飄霧眉可同時補毛流和眉型完整度')}
+ else if(S.wantHair&&S.skin!=='oily'){tech='hair';t.push('想要毛流感、膚質不油：可考慮飄眉（線條眉）')}
+ else t.push('想要像眉粉的柔和感：霧眉最自然，眉頭淡、眉尾深');
+ if(S.skin==='oily'){tech=S.brow==='thin'?'combo':'powder';t.push('油性肌：細線條較容易暈開、留色較淡，優先評估霧眉，並參考膚質相近客人的恢復後作品')}
+ if(S.skin==='sens')t.push('敏感肌：先確認色料過敏史，施作前溝通更謹慎');
+ if(S.brow==='old')t.push('有舊紋眉：先看是否偏藍、偏紅或太深，可能要先淡化或修色再做新眉');
+ if(S.brow==='thick')t.push('原生眉濃密：可能只需要修型加輕薄霧感');
+ // 色料
+ let col;
+ if(S.dye)col='ash',c.push('常換髮色：選中性灰棕或自然棕，之後用染眉膏配合髮色');
+ else if(S.depth>=5)col=S.hair==='black'?'blackb':'dark',c.push('膚色深：用飽和的深咖、黑棕，淺色或偏冷容易顯灰');
+ else if(S.tone==='cool')col=S.depth<=2?'ash':'cool',c.push('冷調：灰棕或冷棕');
+ else if(S.tone==='warm')col=S.depth<=2?'caramel':'chest',c.push('暖調：焦糖棕或栗棕');
+ else col=S.hair==='light'?'caramel':'nat',c.push('冷暖不確定：從中性的自然棕開始');
+ c.push('眉色不要比髮色深，可淺 1～2 階；選色要看癒合後的顏色，不是剛做完的顏色');
+ c.push('剛做完偏橘紅多半正常；太冷的色料或下針太深，癒合後容易偏灰藍');
+ return{tech,t,col,c};
+}
+
+// ---------- 繪圖 ----------
+function polyPath(x,a,b){x.beginPath();a.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));[...b].reverse().forEach(p=>x.lineTo(p.x,p.y));x.closePath()}
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647}}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+let glOverlap=false;
+function glassesPts(sd,g){ // 回傳鏡框外形（鏡像座標）
+ const ew=dist(sd.in,sd.out),k={small:1.32,std:1.55,big:1.85}[S.gls],w=ew*k,h=w*({round:.8,square:.62,cat:.6,semi:.62,rimless:.66}[S.gl]||.62);
+ const c={x:sd.iris.x+ew*.02,y:sd.iris.y+h*.06},pts=[],N=40;
+ if(S.gl==='round'){for(let i=0;i<=N;i++){const a=i/N*Math.PI*2;pts.push({x:c.x+Math.cos(a)*w/2,y:c.y+Math.sin(a)*h/2})}}
+ else if(S.gl==='cat'){const q=[[-.5,-.32],[-.1,-.48],[.35,-.56],[.58,-.62],[.52,-.1],[.42,.32],[.1,.48],[-.3,.44],[-.5,.15],[-.5,-.32]];
+  for(let i=0;i<q.length-1;i++)for(let j=0;j<6;j++){const t=j/6,a=q[i],b=q[i+1];pts.push({x:c.x+(a[0]+(b[0]-a[0])*t)*w,y:c.y+(a[1]+(b[1]-a[1])*t)*h})}}
+ else{const rr=.2;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,cx=Math.cos(a),cy=Math.sin(a),e=Math.pow(Math.abs(cx),rr),f=Math.pow(Math.abs(cy),rr);pts.push({x:c.x+Math.sign(cx)*e*w/2,y:c.y+Math.sign(cy)*f*h/2})}}
+ return{pts,c,w,h,top:Math.min(...pts.map(p=>p.y))};
+}
+function drawGlasses(){
+ if(!G||S.gl==='none'||!S.showGl||S.compare)return;
+ const D=G.irisD,lw=S.gl==='rimless'?Math.max(1,D*.03):D*({thin:.07,mid:.15,thick:.3}[S.glw]),col=GLC_HEX[S.glc];
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ const inner=[];
+ for(const sd of G.sides){
+  const gp=glassesPts(sd,G),P=gp.pts.map(sd.back);
+  ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();
+  ctx.fillStyle='rgba(255,255,255,.07)';ctx.fill();
+  if(S.gl==='semi'){ // 上半粗、下半細
+   ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,D*.03);ctx.stroke();
+   const up=gp.pts.filter(p=>p.y<gp.c.y-gp.h*.05).sort((a,b)=>a.x-b.x).map(sd.back);
+   ctx.lineWidth=lw*1.4;ctx.beginPath();up.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
+  }else{ctx.strokeStyle=S.gl==='rimless'?'rgba(170,175,185,.75)':col;ctx.lineWidth=lw;ctx.stroke()}
+  const inP=sd.back({x:gp.c.x-gp.w/2,y:gp.c.y-gp.h*.12}),outP=sd.back({x:gp.c.x+gp.w/2,y:gp.c.y-gp.h*.25}),armP=sd.back({x:gp.c.x+gp.w/2+D*1.2,y:gp.c.y-gp.h*.28});
+  inner.push(inP);ctx.strokeStyle=S.gl==='rimless'?'rgba(170,175,185,.9)':col;ctx.lineWidth=Math.max(1.5,lw*.7);ctx.beginPath();ctx.moveTo(outP.x,outP.y);ctx.lineTo(armP.x,armP.y);ctx.stroke();
+ }
+ const m=mid(inner[0],inner[1]),up=mul(G.v,-D*.25);ctx.beginPath();ctx.moveTo(inner[0].x,inner[0].y);ctx.quadraticCurveTo(m.x+up.x,m.y+up.y,inner[1].x,inner[1].y);ctx.stroke();
+ ctx.restore();
+}
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+ if(!img){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#eee';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#8a776c';ctx.font='600 40px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('上傳正臉照片，或按「用示範臉」',cv.width/2,cv.height/2);return}
+ ctx.drawImage(img,0,0);
+ if(cropR){ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.rect(cropR.x,cropR.y+cropR.h,cropR.w,-cropR.h);ctx.fill('evenodd');
+  ctx.strokeStyle='#e27aa3';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(cropR.x,cropR.y,cropR.w,cropR.h);return}
+ if(manual){ctx.fillStyle='#e0337a';for(const p of manual){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,cv.width/120),0,7);ctx.fill()}return}
+ if(!G||S.compare)return;
+ const sh=SHAPES.find(s=>s.id===S.shape),col=COLORS.find(c=>c.id===S.color).hex,D=G.irisD;
+ for(const sd of G.sides){
+  const b=browShape(sd,G,sh),back=sd.back;
+  const up=b.up.map(back),lo=b.lo.map(back),pts=b.pts.map(back);
+  if(S.erase){ // 用眉毛上方的膚色蓋掉原眉
+   const ref=back({x:sd.up[2].x,y:sd.up[2].y-D*.55}),d=img.getContext('2d').getImageData(Math.round(ref.x)-3,Math.round(ref.y)-3,6,6).data;
+   let r=0,g=0,bb=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bb+=d[i+2]}const n=d.length/4;
+   const ou=sd.up.map(p=>back({x:p.x,y:p.y-D*.12})),ol=sd.lo.map(p=>back({x:p.x,y:p.y+D*.1}));
+   ctx.save();ctx.filter=`blur(${Math.max(2,D*.18)}px)`;ctx.fillStyle=`rgba(${r/n|0},${g/n|0},${bb/n|0},.92)`;
+   polyPath(ctx,ou,ol);ctx.fill();ctx.fill();ctx.restore();
+  }
+  ctx.save();ctx.globalCompositeOperation='multiply';
+  const head=pts[0],tail=pts[pts.length-1],gr=ctx.createLinearGradient(head.x,head.y,tail.x,tail.y);
+  const tech=S.tech;
+  if(tech!=='hair'){
+   const k=tech==='combo'?.6:1;
+   gr.addColorStop(0,hexA(col,.22*S.op*k));gr.addColorStop(.25,hexA(col,.7*S.op*k));gr.addColorStop(1,hexA(col,.88*S.op*k));
+   ctx.filter=`blur(${Math.max(1,D*.05)}px)`;ctx.fillStyle=gr;polyPath(ctx,up,lo);ctx.fill();ctx.filter='none';
+  }
+  if(tech!=='powder'){ // 毛流線條
+   const R=rng(7+sd.sgn*3),N=b.pts.length-1,count=Math.round(70*(tech==='combo'?.7:1));
+   ctx.lineCap='round';ctx.lineWidth=Math.max(1,D*.035);
+   for(let i=0;i<count;i++){
+    const t=Math.min(.98,R()),j=Math.round(t*N),c=b.pts[j],w=b.ws[j],n=b.ns[j];
+    if(tech==='combo'&&t>.75&&R()<.6)continue;
+    const dir=sub(b.pts[Math.min(N,j+1)],b.pts[Math.max(0,j-1)]),dl=len(dir)||1,dd=mul(dir,1/dl);
+    const ang=(t<.12?75:t<.5?45:20)*Math.PI/180+(R()-.5)*.25;
+    const s=add(c,mul(n,w*.45*(.3+.7*R()))),hv=add(mul(dd,Math.cos(ang)),mul(n,-Math.sin(ang)));
+    const L=w*(.75+.5*R())/Math.max(.35,Math.sin(ang));
+    const e=add(s,mul(hv,Math.min(L,w*2.2))),m=add(lerp(s,e,.5),mul(dd,w*.12));
+    const S1=back(s),E1=back(e),M1=back(m);
+    ctx.strokeStyle=hexA(col,(.5+.35*R())*S.op);ctx.beginPath();ctx.moveTo(S1.x,S1.y);ctx.quadraticCurveTo(M1.x,M1.y,E1.x,E1.y);ctx.stroke();
+   }
+  }
+  ctx.restore();
+  if(S.guide){
+   const ac='#e0337a';ctx.save();ctx.strokeStyle=ac;ctx.fillStyle=ac;ctx.lineWidth=Math.max(1.5,D*.04);ctx.setLineDash([D*.25,D*.18]);
+   const top=b.key[0].y-D*.8,lineTo=(a,p)=>{const y=top,x=lineAtY(a,p,y),A=back(a),B=back({x,y});ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()};
+   lineTo(sd.ala,{x:sd.in.x-dist(sd.in,sd.out)*.04,y:sd.in.y});lineTo(sd.ala,{x:sd.iris.x+sd.irisR,y:sd.iris.y});lineTo(sd.ala,sd.out);
+   ctx.setLineDash([]);for(const k of b.key){const p=back(k);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,D*.11),0,7);ctx.fill()}
+   ctx.restore();
+  }
+ }
+ drawGlasses();
+}
+
+// ---------- 更新畫面 ----------
+function update(){
+ for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlc','glc'],['cTech','tech']])syncChips(el,S[k]);
+ $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
+ $('bCompare').textContent=S.compare?'看試戴':'看原圖';
+ const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
+ const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
+ // 分析
+ let stats='',notes=[];
+ if(G){
+  const sA=G.sides[0],sB=G.sides[1],ew=dist(sA.in,sA.out),gap=sA.iris.y-sA.irisR-sA.lo[2].y;
+  const hA=-(sA.lo[2].y),hB=-(sB.lo[2].y),asym=Math.abs(hA-hB)/G.mm;
+  if(S.th==null)S.th=Math.round(Math.max(5,Math.min(9,G.irisD*.6/G.mm))*2)/2;
+  stats=[[FACES[S.faceAuto]||'手動',`自動臉型${LM.src==='demo'?'（示範臉）':LM.src==='manual'?'（手動點選，請自己選臉型）':''}`],
+   [(G.H/G.W).toFixed(2),'臉長 ÷ 顴骨寬'],[(G.J/G.W).toFixed(2),'下顎寬 ÷ 顴骨寬'],[(G.F/G.W).toFixed(2),'額寬 ÷ 顴骨寬'],
+   [gap>ew?'偏寬':gap<ew*.5?'偏窄':'適中','眉眼距（和眼睛寬度比）'],[`約 ${(G.irisD*.55/G.mm).toFixed(1)}～${(G.irisD*.75/G.mm).toFixed(1)} mm`,'建議眉頭粗細'],
+   [`${asym.toFixed(1)} mm`,'左右原眉高低差']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  glOverlap=false;if(S.gl!=='none'){const sh0=SHAPES.find(s=>s.id===S.shape);for(const sd of G.sides){const b=browShape(sd,G,sh0),gp=glassesPts(sd,G),c=b.pts[24];if(gp.top<c.y)glOverlap=true}}
+  notes.push(FACE_WHY[S.face]);for(const f of [S.eye,S.lid,S.nose])if(FEAT_WHY[f])notes.push(FEAT_WHY[f]);
+  if(S.gl!=='none'){notes.push('戴眼鏡：鏡框上緣要順著眉形，眉毛至少一半以上露在鏡框上方，鏡框不要切過眉毛');if(GL_WHY[S.gl])notes.push(GL_WHY[S.gl]);
+   if(S.glw==='thick'&&S.gl!=='rimless')notes.push('粗框存在感強，眉毛太細太淡會被壓過，可略加粗、顏色有份量');
+   if(S.glw==='thin'&&S.gl!=='rimless')notes.push('細框或無框搭較細淡的眉也協調；眉毛本來就濃的人戴細框最平衡');
+   if(glOverlap)notes.push('⚠ 目前鏡框上緣蓋到眉毛一半以上：可選小一點的鏡框，或把眉形稍微提高');}
+  const headGap=(sA.lo[0].x-sA.in.x)/ew;
+  if(headGap<-.12)notes.push('原本的眉頭比內眼角更靠中間，兩眉距離偏近，新眉頭可往外移');
+  else if(headGap>.15)notes.push('原本的眉頭在內眼角外側，兩眉距離偏遠，新眉頭可往內補');
+  if(asym>1.5)notes.push('左右眉高度差超過 1.5 mm，設計時可兩邊分別調整');
+  if(LM.src==='auto')notes.push('照片的光線、角度和表情都會影響判斷，臉型可以直接點選修正');
+ }else stats='<div class="stat"><b>—</b><span>先上傳照片或用示範臉</span></div>',notes=[FACE_WHY[S.face]||'選一個臉型看搭配原則'];
+ $('stats').innerHTML=stats;$('notes').innerHTML=notes.filter(Boolean).map(n=>`<li>${n}</li>`).join('');
+ $('glMore').hidden=S.gl==='none';$('bGl').setAttribute('aria-pressed',S.showGl);$('bGl').hidden=S.gl==='none';
+ $('eyeAuto').textContent=S.eyeAuto?`（照片估計：${EYES[S.eyeAuto]}，可手動改）`:'';
+ $('skinAuto').textContent=S.depthAuto?`（照片估計：${DEPTH[S.depthAuto]}，受燈光影響，可手動改）`:'';
+ $('recs').innerHTML=recs.slice(0,3).map((r,i)=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}"><span class="sc">${r.sc.toFixed(1)} 分</span><b>${i+1}. ${r.name}</b><p>${r.feel}${r.why.length?'。'+r.why.join('，'):''}</p></button>`).join('')
+  +`<p class="small">其他眉形：${recs.slice(3).map(r=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}" style="display:inline-block;width:auto;min-height:36px;padding:4px 12px;margin:2px">${r.name}</button>`).join('')}</p>`;
+ const bad=CONTRA.filter(([k])=>S.contra[k]).map(([,v])=>v);
+ $('tech').innerHTML=(bad.length?`<li class="warn">有勾選「${bad.join('、')}」：這些情況施作風險較高，建議先請客人諮詢醫師或暫緩施作。</li>`:'')
+  +adv.t.map(x=>`<li>${x}</li>`).join('')+adv.c.map(x=>`<li>${x}</li>`).join('')
+  +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
+ // 微調
+ $('rTh').value=S.th??6.5;$('oTh').textContent=`${(S.th??6.5).toFixed(1)}mm`;
+ $('rArch').value=S.arch;$('oArch').textContent=S.arch>0?`+${S.arch.toFixed(2)}`:S.arch.toFixed(2);
+ $('rLen').value=S.len;$('oLen').textContent=S.len>0?`+${S.len.toFixed(2)}`:S.len.toFixed(2);
+ $('rOp').value=S.op;$('oOp').textContent=`${Math.round(S.op*100)}%`;
+ for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===S.color));
+ for(const i of $('contra').querySelectorAll('input'))i.checked=!!S.contra[i.dataset.k];
+ $('dyeHair').checked=S.dye;$('wantHair').checked=S.wantHair;
+ // 摘要
+ const sh=SHAPES.find(s=>s.id===S.shape),cl=COLORS.find(c=>c.id===S.color);
+ $('sum').textContent=[`眉形諮詢摘要（${new Date().toLocaleDateString('zh-TW')}）`,
+  ...($('who')&&$('who').value.trim()?[`客人：${$('who').value.trim()}${$('appt').value?`　預約：${$('appt').value}`:''}`]:[]),
+  `臉型：${FACES[S.face]}${S.faceAuto&&S.faceAuto!==S.face?`（自動判斷為${FACES[S.faceAuto]}，已手動改）`:''}`,
+  `膚色：${DEPTH[S.depth]||'未選'}／${TONE[S.tone]}　膚質：${SKIN[S.skin]}　髮色：${HAIR[S.hair]}`,
+  `原生眉：${BROW[S.brow]}　五官：${EYES[S.eye]}／${LIDS[S.lid]}／${NOSE[S.nose]}`,
+  `眼鏡：${S.gl==='none'?'不戴':`${GL[S.gl]}、${GLW[S.glw]}、${GLS[S.gls]}、${GLC[S.glc]}`}`,
+  `想呈現的感覺：${MOODS[S.mood]}`,
+  ...(picked?[`客人選定：${lookLabel(picked).name}（${lookLabel(picked).line}）`]:[]),
+  `目前試戴：${sh.name}（系統推薦前三名：${recs.slice(0,3).map(r=>r.name).join('、')}）`,
+  `技法：${TECHS[S.tech]}　眉頭粗細：約 ${(S.th??6.5).toFixed(1)} mm　色料：${cl.name}`,
+  bad.length?`注意：${bad.join('、')}，建議先諮詢醫師或暫緩`:'施作前確認：未勾選特殊狀況',
+  '※ 系統推薦僅供參考，眉形由客人和紋眉師一起決定'].join('\n');
+ draw();
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+// ---------- 收藏比較（IndexedDB，只存在本機） ----------
+let memLooks=[],dbp=null,picked=null;
+function db(){if(dbp)return dbp;dbp=new Promise((ok,no)=>{try{const q=indexedDB.open('brow-app',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('looks'))d.createObjectStore('looks',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return dbp}
+async function lookAll(){try{const d=await db();return await new Promise((ok,no)=>{const q=d.transaction('looks').objectStore('looks').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch{return memLooks}}
+async function lookPut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==x.id).concat(x)}}
+async function lookDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==id)}}
+const clientKey=()=>`${$('who').value.trim()}|${$('appt').value}`;
+const LOOK_KEYS=['shape','th','arch','len','op','color','tech','gl','glw','gls','glc','showGl'];
+function lookLabel(x){const st=x.set,sh=SHAPES.find(v=>v.id===st.shape),cl=COLORS.find(c=>c.id===st.color);
+ return{name:sh?sh.name:'',line:`${TECHS[st.tech]}・${cl?cl.name:''}・${(+st.th||6.5).toFixed(1)}mm`+(st.gl&&st.gl!=='none'?`・${GL[st.gl].replace(/（.*）/,'')}`:'')}}
+async function renderLooks(){
+ const key=clientKey(),a=(await lookAll()).filter(l=>l.client===key).sort((x,y)=>x.created-y.created);
+ picked=a.find(l=>l.picked)||null;
+ $('looks').innerHTML=a.length?a.map((x,i)=>{const lb=lookLabel(x);return`<div class="look${x.picked?' pick':''}"><img src="${esc(x.img)}" alt="第 ${i+1} 款預覽" data-a="${esc(x.id)}"><div class="lb"><b>${i+1}. ${esc(lb.name)}${x.picked?'<span class="badge">客人選定</span>':''}</b>${esc(lb.line)}</div><div class="bt"><button data-p="${esc(x.id)}">${x.picked?'取消選定':'選這款'}</button><button data-d="${esc(x.id)}">刪除</button></div></div>`}).join(''):'<p class="small">還沒有收藏。調好一款眉形後按「加入比較」。</p>';
+ update();
+}
+$('addLook').onclick=async()=>{
+ if(!img||!G){$('lookMsg').textContent='先放一張照片並完成分析';return}
+ const g=S.guide;S.guide=false;draw();const t=fitCanvas(cv,cv.width,cv.height,900);S.guide=g;draw();
+ const set={};for(const k of LOOK_KEYS)set[k]=S[k];
+ await lookPut({id:String(Date.now()),client:clientKey(),created:Date.now(),img:t.toDataURL('image/jpeg',.85),set,picked:false});
+ $('lookMsg').textContent='已加入比較';renderLooks();
+};
+$('looks').onclick=async e=>{const b=e.target.closest('[data-a],[data-p],[data-d]');if(!b)return;const a=await lookAll();
+ if(b.dataset.a){const x=a.find(l=>l.id===b.dataset.a);if(x){Object.assign(S,x.set,{userShape:true,userTech:true,userColor:true});update();cv.scrollIntoView({behavior:'smooth',block:'start'})}}
+ if(b.dataset.p){for(const l of a.filter(l=>l.client===clientKey())){const v=l.id===b.dataset.p?!l.picked:false;if(v!==l.picked){l.picked=v;await lookPut(l)}}renderLooks()}
+ if(b.dataset.d){if(b.dataset.c){await lookDel(b.dataset.d);renderLooks()}else{b.dataset.c='1';b.textContent='確定刪除'}}};
+$('lookSheet').onclick=async()=>{
+ const a=(await lookAll()).filter(l=>l.client===clientKey()).sort((x,y)=>x.created-y.created);if(!a.length){$('lookMsg').textContent='還沒有收藏';return}
+ const ims=await Promise.all(a.map(x=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=x.img})));
+ const cols=Math.min(3,a.length),rows=Math.ceil(a.length/cols),cw=420,ch=560,lh=70,c=document.createElement('canvas');c.width=cols*cw;c.height=rows*(ch+lh)+60;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#2a1c15';x.font='700 30px "Noto Sans TC",sans-serif';
+ x.fillText(`眉形比較${$('who').value.trim()?'：'+$('who').value.trim():''}${$('appt').value?'　'+$('appt').value:''}`,16,42);
+ a.forEach((l,i)=>{const im=ims[i],cx=(i%cols)*cw,cy=60+Math.floor(i/cols)*(ch+lh);if(im){const k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;x.save();x.beginPath();x.rect(cx+6,cy,cw-12,ch);x.clip();x.drawImage(im,cx+cw/2-w/2,cy+ch/2-h/2,w,h);x.restore()}
+  if(l.picked){x.strokeStyle='#9b2f5a';x.lineWidth=8;x.strokeRect(cx+10,cy+4,cw-20,ch-8)}
+  const lb=lookLabel(l);x.fillStyle='#2a1c15';x.font='700 24px "Noto Sans TC",sans-serif';x.fillText(`${i+1}. ${lb.name}${l.picked?'（選定）':''}`,cx+12,cy+ch+30);x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#6f5d53';x.fillText(lb.line,cx+12,cy+ch+56)});
+ shareCanvas(c,'眉形比較');
+};
+$('who').oninput=()=>renderLooks();$('appt').onchange=()=>renderLooks();
+// ---------- 紀錄、存圖、安裝 ----------
+const RK='brow-records-v1';
+const loadRec=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch{return[]}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderRec(){
+ const a=loadRec();
+ $('hist').innerHTML=a.length?a.map(x=>`<div class="it">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:''}<div class="tx"><b>${esc(x.name||'未填稱呼')}${x.appt?`（預約 ${esc(x.appt)}）`:''}</b><span class="small">${esc(x.date)}・${esc(x.shape)}</span>${(x.extra||[]).map(u=>`<img src="${esc(u)}" alt="" style="width:36px;height:36px">`).join('')}</div><button data-v="${esc(x.id)}">看</button><button data-d="${esc(x.id)}">刪除</button></div>`).join(''):'<p class="small">還沒有紀錄。</p>';
+}
+$('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=loadRec();
+ if(b.dataset.v){const x=a.find(r=>r.id===b.dataset.v);if(x){$('who').value=x.name||'';$('appt').value=x.appt||'';renderLooks();$('sum').textContent=x.summary;$('sum').scrollIntoView({behavior:'smooth',block:'center'})}}
+ if(b.dataset.d){if(b.dataset.c){try{localStorage.setItem(RK,JSON.stringify(a.filter(r=>r.id!==b.dataset.d)))}catch{}renderRec()}else{b.dataset.c='1';b.textContent='確定刪除'}}};
+$('save').onclick=()=>{
+ let thumb='';try{const t=document.createElement('canvas'),k=160/Math.max(cv.width,cv.height);t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);thumb=t.toDataURL('image/jpeg',.7)}catch{}
+ const a=loadRec(),sh=SHAPES.find(s=>s.id===S.shape);
+ a.unshift({id:String(Date.now()),name:$('who').value.trim(),appt:$('appt').value,date:new Date().toLocaleString('zh-TW',{hour12:false}),shape:sh.name,extra:Object.entries(shots).filter(([k])=>k!=='front').map(([,c])=>{const t=fitCanvas(c,c.width,c.height,200);return t.toDataURL('image/jpeg',.6)}),summary:$('sum').textContent,thumb});
+ try{localStorage.setItem(RK,JSON.stringify(a.slice(0,60)));$('copied').textContent='已儲存'}catch{$('copied').textContent='手機空間不足或瀏覽器不允許儲存'}
+ renderRec();
+};
+function shareCanvas(c,title){
+ c.toBlob(async b=>{
+  const f=new File([b],`${title}-${Date.now()}.png`,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title});return}}catch(e){if(e.name==='AbortError')return}
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  $('copied').textContent='已存圖（若沒有下載，請長按圖片另存）';$('lookMsg').textContent='已存圖';
+ },'image/png');
+}
+$('shot').onclick=()=>{if(!img){$('copied').textContent='先放一張照片';return}shareCanvas(cv,'眉形試戴')};
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!standalone)$('install').hidden=false;
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
+$('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('installBtn').hidden=true};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderRec();renderLooks();
+const start=d=>{if(d&&typeof d==='object'&&'shape' in d)Object.assign(S,d,{compare:false});update()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
