@@ -108,6 +108,7 @@ ul.tips{margin:6px 0 0;padding-inline-start:1.2em}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.6 "Noto Sans TC",sans-serif;overflow-x:auto}
 .checks label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
 .checks input{width:20px;height:20px;accent-color:var(--acc)}
+.dkrow{align-items:center}.faces{display:flex;gap:8px;flex-wrap:wrap}.faces figure{margin:0;width:86px;text-align:center;font-size:12px;line-height:1.4;cursor:pointer}.faces img{width:86px;height:106px;object-fit:cover;border-radius:8px;border:2px solid var(--line);display:block}.faces figure.on img{border-color:var(--acc)}.faces figure button{width:auto;min-height:32px;padding:2px 8px;font-size:12px;margin-top:2px}
 footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -126,6 +127,8 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <label class="btn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
     <button id="demo">用示範臉</button>
   </div>
+  <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn">加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
+  <div id="faceList"></div>
   <div id="cropBar" class="row" hidden>
     <p class="small" style="margin:0;flex-basis:100%">拖曳框移動位置。框到整張臉：上到髮際線、下到下巴、左右包含耳朵。</p>
     <label class="sl" style="flex:1 1 260px">框的大小<input type="range" id="rCrop" min="0.6" max="1.6" step="0.02" value="1"><output id="oCrop"></output></label>
@@ -2590,18 +2593,20 @@ var qrcode = function() {
 const FACES={round:'圓臉',square:'方臉',long:'長臉',oval:'鵝蛋臉',heart:'心形臉',diamond:'菱形臉'};
 const SHAPES=[
  {id:'std',name:'標準眉',feel:'自然、有氣質，日常上班上學都適合',arch:.35,tail:.05,th:1,taper:.4,curve:1},
- {id:'flat',name:'一字平眉',feel:'韓系清新、減齡，可縮短臉的長度',arch:.06,tail:-.02,th:1.08,taper:.62,curve:.6,peakT:.72},
+ {id:'flat',name:'一字平眉',feel:'韓系清新、減齡，可縮短臉的長度',arch:.06,tail:-.02,th:1.08,taper:.62,curve:.6,peakT:.72,len:-.08},
  {id:'arch',name:'小挑眉',feel:'俐落有精神，讓臉看起來有稜角、拉長',arch:.62,tail:.12,th:.95,taper:.35,curve:.35,peakT:.64},
  {id:'willow',name:'柳葉眉',feel:'古典、柔和，修飾寬額頭與尖下巴',arch:.38,tail:-.08,th:.78,taper:.22,curve:1},
  {id:'sword',name:'劍眉',feel:'英氣、有個性，線條偏直、眉尾上揚',arch:.18,tail:.38,th:.95,taper:.45,curve:.2,peakT:.85},
  {id:'euro',name:'小歐美眉',feel:'柔和親切、立體，眉毛較粗、眉峰不尖',arch:.45,tail:.08,th:1.18,taper:.42,curve:.75},
+ {id:'bold',name:'粗平劍眉',feel:'個性英氣，眉毛較粗、線條平直、眉尾俐落上揚',arch:.12,tail:.26,th:1.28,taper:.62,curve:.2,peakT:.8},
+ {id:'thinarch',name:'細長拱眉',feel:'古典優雅，眉形細長、弧度柔和、眉尾拉長',arch:.42,tail:-.05,th:.66,taper:.18,curve:1,len:.1},
  {id:'moon',name:'彎月眉',feel:'線條平緩圓潤，讓剛硬或高顴骨的輪廓變柔和',arch:.48,tail:-.04,th:.95,taper:.35,curve:1,peakT:.55}];
 const FACE_SCORE={
- round:{arch:3,sword:2,euro:2,std:1,flat:-2,moon:-1},
- square:{moon:3,euro:2,willow:1,std:1,flat:-1},
- long:{flat:3,std:1,euro:1,arch:-2,sword:-1},
- oval:{std:3,euro:1,willow:1,flat:1,moon:1},
- heart:{willow:3,std:1,moon:1,arch:-1},
+ round:{arch:3,sword:2,euro:2,std:1,flat:-2,moon:-1,bold:-1},
+ square:{moon:3,euro:2,willow:1,std:1,flat:-1,thinarch:-1},
+ long:{flat:3,std:1,euro:1,arch:-2,sword:-1,bold:1,thinarch:-1},
+ oval:{std:3,euro:1,willow:1,flat:1,moon:1,thinarch:1},
+ heart:{willow:3,std:1,moon:1,arch:-1,thinarch:1,bold:-1},
  diamond:{moon:3,willow:1,std:1,arch:-1,sword:-1}};
 const FACE_WHY={
  round:'圓臉臉頰較有肉，有角度、眉峰拉高的眉形能拉長臉型；粗平眉會更顯圓',
@@ -2626,6 +2631,11 @@ const GL_WHY={round:'圓框的弧線和彎月眉、柳葉眉、標準眉的弧�
 // 五官規則是初版，需紋眉師校正
 const FEAT_SCORE={big:{willow:1,euro:1},small:{euro:-1,flat:1,std:1},single:{flat:2,sword:1,arch:-1},inner:{flat:1,std:1},high:{euro:1,arch:1},flat:{std:1,flat:1,moon:1,euro:-1,arch:-1}};
 const FEAT_WHY={big:'眼睛大、有神，細柳眉或稍粗的眉都撐得住',small:'眼睛較小，眉不要太粗太深，免得搶走眼睛',single:'單眼皮眼皮較厚、眉眼距常較寬，平直或微揚的眉較協調，眉峰不宜太高',inner:'內雙適合平緩一點的眉',high:'鼻樑高挺、輪廓深，有眉峰的歐美眉或挑眉淡妝也好看',flat:'五官柔和、較平面，柔和的標準眉或平眉較自然；歐美挑眉要搭較濃的妝'};
+// 每種感覺有一款代表眉形；臉型很不適合（-2 以下）時改用第二候選
+const MOOD_PRIMARY={soft:'moon',lively:'flat',elegant:'willow',steady:'std',smart:'sword',cool:'bold',classic:'thinarch'};
+const MOOD_ALT={soft:'std',lively:'euro',elegant:'thinarch',steady:'euro',smart:'arch',cool:'sword',classic:'willow'};
+// 臉型微調眉形參數（不換眉形，只調弧度、長度）
+const FACE_TWEAK={round:{arch:.12},long:{arch:-.12,len:.06},square:{arch:.04},heart:{tail:-.04},diamond:{arch:-.06},oval:{}};
 const MOOD_SCORE={soft:{moon:2,std:1,willow:1,sword:-1},lively:{flat:2,euro:1,sword:-1},elegant:{willow:2,std:1,moon:1,flat:-1},steady:{std:2,euro:1,arch:-1},smart:{sword:2,arch:1,moon:-1},cool:{sword:2,arch:1,willow:-1},classic:{willow:2,moon:1,flat:-1}};
 const DEPTH={1:'很白',2:'白皙',3:'中等',4:'小麥',5:'深'};
 const TONE={cool:'冷調',warm:'暖調',neutral:'中性',unk:'不確定'};
@@ -2639,7 +2649,7 @@ const COLORS=[
 const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
 
 // ---------- 狀態 ----------
-let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false};
+let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,demoKind:'draw',facePick:null};
 let img=null,LM=null,G=null,manual=null,landmarker=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -2714,13 +2724,14 @@ function browShape(sd,g,sh){
  const thPx=(S.th||6.5)*g.mm*sh.th;
  const baseY=sd.lo[0].y;
  const hc={x:sd.in.x-eyeW*.04,y:baseY-thPx/2};
- const arch=(sh.arch+S.arch*.3)*D;
+ const fw2=FACE_TWEAK[S.face]||{};
+ const arch=(sh.arch+(fw2.arch||0)+S.arch*.3)*D;
  const py=hc.y-arch;
  const irisOuter={x:sd.iris.x+sd.irisR,y:sd.iris.y};
  let px=lineAtY(sd.ala,irisOuter,py);
- const ty=hc.y-(sh.tail+S.arch*.08)*D;
+ const ty=hc.y-(sh.tail+(fw2.tail||0)+S.arch*.08)*D;
  let tx=lineAtY(sd.ala,sd.out,ty);
- tx=hc.x+(tx-hc.x)*(1+S.len*.12);
+ tx=hc.x+(tx-hc.x)*(1+S.len*.12+(sh.len||0)+(fw2.len||0));
  if(sh.peakT)px=hc.x+(tx-hc.x)*sh.peakT;
  const P=[hc,{x:px,y:py},{x:tx,y:ty}];
  // Catmull-Rom 與折線混合
@@ -2918,6 +2929,7 @@ function demoFace(){
  return{c,L};
 }
 function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者選的值
+ if(S.demoKind==='photo'&&faceSet&&faceSet.length){const f=pickFace();if(f){useFace(f);return}}
  const d=demoFace();img=d.c;LM=d.L;G=buildGeom(d.L);
  if(cv.width!==d.c.width){cv.width=d.c.width;cv.height=d.c.height}
  S.faceAuto=S.face||'oval';S.face=S.faceAuto;S.eyeAuto=S.eye;S.depthAuto=S.depth||2;S.depth=S.depthAuto;
@@ -3044,7 +3056,94 @@ $('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;shots[STEPS[step
 $('skipShot').onclick=()=>{if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
 $('camDone').onclick=()=>{if(!shots.front){$('camTip').textContent='請先拍正臉，正臉是用來分析的';return}closeCam();processImage(shots.front,'正臉照片檢查')};
 function startManual(why){manual=[];LM=null;G=null;say(`${why}改用手動：請依序點 6 個位置。現在請點：${MANUAL_STEPS[0]}`);update()}
-$('demo').onclick=()=>{cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update()};
+$('demo').onclick=startDemo;
+
+// ---------- 真人示範臉：無眉或淡眉的正臉照（AI 生成或自己拍），眉毛仍由程式畫 ----------
+let faceSet=null,facePromise=null,memFaces=[];
+function mapPts(o,f){if(Array.isArray(o))return o.map(v=>mapPts(v,f));if(o&&typeof o==='object'){if(typeof o.x==='number'&&typeof o.y==='number')return f(o);const r={};for(const k in o)r[k]=mapPts(o[k],f);return r}return o}
+function eyeOf(L,g){const er=(dist(L.eA.in,L.eA.out)+dist(L.eB.in,L.eB.out))/2/g.W;return er>.25?'big':er<.21?'small':'mid'}
+function depthOf(c,L,g){const x=c.getContext('2d'),r=Math.max(3,Math.round(g.irisD*.35));let R=0,Gr=0,B=0,n=0;
+ for(const p of [L.skinA,L.skinB]){const d=x.getImageData(Math.round(p.x-r),Math.round(p.y-r),r*2,r*2).data;for(let i=0;i<d.length;i+=4){R+=d[i];Gr+=d[i+1];B+=d[i+2];n++}}
+ const a=ita([R/n,Gr/n,B/n]);return a>55?1:a>41?2:a>28?3:a>10?4:5}
+const blobImg=b=>new Promise((ok,no)=>{const u=URL.createObjectURL(b),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=e=>{URL.revokeObjectURL(u);no(e)};im.src=u});
+const toBlob=(c,q=.9)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+async function analyzeBase(src){ // 找特徵點 → 自動框臉 → 判斷臉型、眼睛、膚色
+ const c0=fitCanvas(src,src.naturalWidth||src.width,src.naturalHeight||src.height,1600);
+ const L0=await detectOn(c0);if(!L0)return null;
+ const r=autoCrop(L0,c0),k=Math.min(1,1200/Math.max(r.w,r.h)),c=document.createElement('canvas');
+ c.width=Math.round(r.w*k);c.height=Math.round(r.h*k);c.getContext('2d').drawImage(c0,r.x,r.y,r.w,r.h,0,0,c.width,c.height);
+ const L=mapPts(L0,p=>({x:(p.x-r.x)*k,y:(p.y-r.y)*k}));L.eA.irisR*=k;L.eB.irisR*=k;
+ const g=buildGeom(L);return{c,L,face:classify(g),eye:eyeOf(L,g),depth:depthOf(c,L,g)};
+}
+async function faceAll(){try{const d=await db();return await new Promise((ok,no)=>{const q=d.transaction('faces').objectStore('faces').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch{return memFaces.slice()}}
+async function facePut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==x.id).concat(x)}}
+async function faceDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==id)}}
+async function decodeFace(r){const im=await blobImg(r.blob),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
+ const t=document.createElement('canvas'),k=120/c.width;t.width=120;t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{...r,c,thumb:t.toDataURL('image/jpeg',.7)}}
+async function loadFaces(force){
+ if(facePromise&&!force)return facePromise;
+ facePromise=(async()=>{
+  const recs=await faceAll();
+  // 內建示範臉：網站上若有 face01.jpg、face02.jpg…就自動載入（第一次會先分析）
+  for(let i=1;i<=12;i++){const n=`face${String(i).padStart(2,'0')}.jpg`;let res;
+   try{res=await fetch(n)}catch{break}
+   if(!res.ok||!/^image\//.test(res.headers.get('content-type')||''))break;
+   const blob=await res.blob(),id=`b:${n}:${blob.size}`;if(recs.some(r=>r.id===id))continue;
+   try{say(`分析內建示範臉 ${n}…`);const a=await analyzeBase(await blobImg(blob));
+    if(a){const rec={id,name:n,bundled:true,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:i};await facePut(rec);recs.push(rec)}}catch(e){console.error(e)}}
+  const out=[];for(const r of recs){try{out.push(await decodeFace(r))}catch{}}
+  out.sort((a,b)=>(b.bundled?1:0)-(a.bundled?1:0)||a.ts-b.ts);
+  faceSet=out;renderFaces();return out})();
+ return facePromise;
+}
+const photoSig=()=>['P',S.face||'oval',S.eye,S.depth||2,S.facePick||'',faceSet?faceSet.length:0].join('|');
+const demoKey=()=>S.demoKind==='photo'&&faceSet&&faceSet.length?photoSig():demoSig();
+function pickFace(){ // 挑最接近目前選項的真人臉：臉型最重要，其次膚色、眼睛
+ let best=null,bs=-1e9;
+ for(const f of faceSet){let s=(f.face===(S.face||'oval')?3:0)+(f.eye===S.eye?1:0)-Math.abs(f.depth-(S.depth||2))*.8;
+  if(f.id===S.facePick)s+=.5;if(LM&&LM.faceId===f.id)s+=.05;if(s>bs){bs=s;best=f}}
+ return best;
+}
+function useFace(f){
+ img=f.c;LM={...mapPts(f.L,p=>({x:p.x,y:p.y})),src:'demo',kind:'photo',faceId:f.id,sig:photoSig()};G=buildGeom(LM);
+ if(cv.width!==img.width||cv.height!==img.height){cv.width=img.width;cv.height=img.height}
+ S.faceAuto=f.face;S.eyeAuto=f.eye;S.depthAuto=f.depth;
+ const miss=[];if(f.face!==(S.face||'oval'))miss.push(`臉型（這張是${FACES[f.face]}）`);if(f.eye!==S.eye)miss.push(`眼睛（這張是${EYES[f.eye]}）`);if(f.depth!==(S.depth||2))miss.push(`膚色（這張是${DEPTH[f.depth]}）`);
+ $('qc').innerHTML=`<p class="small">目前用真人示範臉，眉毛是程式畫上去的。${miss.length?`沒有完全符合的臉，${miss.join('、')}和你選的不同。`:'和你選的臉型、眼睛、膚色相符。'}眼皮、鼻樑和髮型在照片上不會變。</p>`;
+ renderFaces();
+}
+function renderFaces(){
+ const b=$('faceList');syncChips('cDk',S.demoKind);
+ if(!faceSet||!faceSet.length){b.innerHTML=S.demoKind==='photo'?'<p class="small">還沒有真人示範臉。請按「加入真人示範臉」，選無眉或淡眉的正臉照片。</p>':'';return}
+ b.innerHTML=`<p class="small" style="margin:4px 0">真人示範臉：會依上面選的臉型、眼睛、膚色自動挑最像的一張，也可以直接點一張。</p><div class="faces">`+
+  faceSet.map(f=>`<figure data-id="${f.id}"${LM&&LM.faceId===f.id?' class="on"':''}><img alt="${FACES[f.face]}示範臉" src="${f.thumb}"><figcaption>${FACES[f.face]}・${EYES[f.eye]}<br>${DEPTH[f.depth]}${f.bundled?'':`<br><button data-del="${f.id}">刪除</button>`}</figcaption></figure>`).join('')+'</div>';
+}
+async function startDemo(){
+ cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;
+ if(S.demoKind==='photo'){try{await loadFaces()}catch(e){console.error(e)}say('');if(!faceSet||!faceSet.length){renderFaces();S.demoKind='draw';syncChips('cDk','draw');say('還沒有真人示範臉，先用程式畫的臉')}}
+ refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();
+}
+$('cDk').innerHTML='<button data-k="draw">程式畫的臉</button><button data-k="photo">真人示範臉</button>';syncChips('cDk',S.demoKind);
+$('cDk').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.demoKind=b.dataset.k;S.facePick=null;startDemo()};
+$('faceList').onclick=async e=>{
+ const del=e.target.closest('button[data-del]');
+ if(del){if(!confirm('刪除這張真人示範臉？'))return;await faceDel(del.dataset.del);await loadFaces(true);if(LM&&LM.faceId===del.dataset.del)startDemo();else renderFaces();return}
+ const fg=e.target.closest('figure');if(!fg||!faceSet)return;const f=faceSet.find(x=>x.id===fg.dataset.id);if(!f)return;
+ S.demoKind='photo';S.facePick=f.id;S.face=f.face;S.eye=f.eye;S.depth=f.depth;startDemo();
+};
+$('faceFile').onchange=async e=>{
+ const files=[...e.target.files];e.target.value='';if(!files.length)return;
+ let ok=0,bad=0;
+ for(const [i,f] of files.entries()){
+  say(`分析第 ${i+1}/${files.length} 張…`);
+  try{const a=await analyzeBase(await blobImg(f));if(!a){bad++;continue}
+   await facePut({id:'u'+Date.now()+'_'+i,name:f.name,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:Date.now()+i});ok++}
+  catch(err){console.error(err);bad++}
+ }
+ await loadFaces(true);say('');
+ if(ok){S.demoKind='photo';S.facePick=null;await startDemo()}
+ $('qc').insertAdjacentHTML('afterbegin',`<p class="${bad?'warn':'ok'}">${ok?`加入了 ${ok} 張真人示範臉。`:''}${bad?`${bad} 張找不到正臉，沒有加入。`:''}</p>`);
+};
 
 function sampleSkin(L){
  const x=img.getContext('2d'),r=Math.max(3,Math.round(G.irisD*.35));let R=0,Gr=0,B=0,n=0;
@@ -3067,7 +3166,8 @@ function setFace(L){
 
 // ---------- 推薦 ----------
 function recommend(){
- const notes=[],out=SHAPES.map(s=>{let sc=5+((FACE_SCORE[S.face]||{})[s.id]||0)*1.0+((MOOD_SCORE[S.mood]||{})[s.id]||0)*1.6;
+ const notes=[],out=SHAPES.map(s=>{let sc=5+((FACE_SCORE[S.face]||{})[s.id]||0)*1.0+((MOOD_SCORE[S.mood]||{})[s.id]||0)*1.2;
+  {const pm=MOOD_PRIMARY[S.mood],use=((FACE_SCORE[S.face]||{})[pm]||0)<=-2?MOOD_ALT[S.mood]:pm;if(s.id===use)sc+=4}
   const why=[];if((FACE_SCORE[S.face]||{})[s.id]>0)why.push(`適合${FACES[S.face]}`);if((MOOD_SCORE[S.mood]||{})[s.id]>0)why.push(`符合「${MOODS[S.mood]}」`);
   if(S.gl!=='none'){let v=(GL_SCORE[S.gl]||{})[s.id]||0;
    if(S.glw==='thick'){if(s.th>=1.1)v+=1;if(s.th<.85)v-=1}
@@ -3105,6 +3205,74 @@ function techAdvice(){
 function polyPath(x,a,b){x.beginPath();a.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));[...b].reverse().forEach(p=>x.lineTo(p.x,p.y));x.closePath()}
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647}}
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+// ---------- 眉毛繪製：霧眉用低解析度放大做出柔邊（iPhone 不支援 canvas blur），飄眉畫細毛流 ----------
+function browPoly(b,back,inset){ // inset>0 往中線縮
+ const up=[],lo=[];for(let i=0;i<b.pts.length;i++){const c=b.pts[i];up.push(back(lerp(b.up[i],c,inset)));lo.push(back(lerp(b.lo[i],c,inset)))}return{up,lo};
+}
+function drawPowder(b,back,col,D,aHead,aMid,aTail,midAt){
+ const all=b.up.concat(b.lo).map(back),pad=D*.6;
+ const x0=Math.min(...all.map(p=>p.x))-pad,y0=Math.min(...all.map(p=>p.y))-pad,x1=Math.max(...all.map(p=>p.x))+pad,y1=Math.max(...all.map(p=>p.y))+pad;
+ const sc=Math.min(.5,1/Math.max(2,D*.075)),ow=Math.max(4,Math.ceil((x1-x0)*sc)),oh=Math.max(4,Math.ceil((y1-y0)*sc));
+ const off=document.createElement('canvas');off.width=ow;off.height=oh;const o=off.getContext('2d');
+ o.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);
+ const h=back(b.pts[0]),t=back(b.pts[b.pts.length-1]);
+ const layer=(inset,k)=>{const g=o.createLinearGradient(h.x,h.y,t.x,t.y);g.addColorStop(0,hexA(col,aHead*k));g.addColorStop(midAt,hexA(col,aMid*k));g.addColorStop(1,hexA(col,aTail*k));
+  const p=browPoly(b,back,inset);o.fillStyle=g;polyPath(o,p.up,p.lo);o.fill()};
+ layer(0,.55);layer(.3,.45);layer(.55,.35); // 外淡內濃
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(off,x0,y0,ow/sc,oh/sc);ctx.restore();
+ // 粉霧顆粒
+ const R=rng(31+Math.round(h.x)),N=b.pts.length-1,dots=Math.round(260*Math.min(2,Math.max(.6,(b.ws[0]/D)*2)));
+ for(let i=0;i<dots;i++){const tt=Math.sqrt(R()),j=Math.min(N,Math.round(tt*N)),c=b.pts[j],w=b.ws[j],n=b.ns[j],v=(R()-.5)*.9;
+  const p=back(add(c,mul(n,w*v))),a=(tt<midAt?aHead+(aMid-aHead)*tt/midAt:aMid+(aTail-aMid)*(tt-midAt)/(1-midAt))*.22*(1-Math.abs(v));
+  ctx.fillStyle=hexA(col,a);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.6,D*.012),0,7);ctx.fill()}
+}
+function drawHairStrokes(b,back,col,D,tMax,op){ // 飄眉：每根毛是根部粗、尾端尖的細線，角度沿眉形平順變化（下半往上斜、上半往外略下，像真的毛流）
+ const R=rng(7+Math.round(b.pts[0].x)),N=b.pts.length-1,count=Math.round(200*tMax);
+ const clip=browPoly(b,back,-.06);ctx.save();polyPath(ctx,clip.up,clip.lo);ctx.clip();
+ const hair=(c,dd,n,w,v,ang,Lk,a0,lw0)=>{
+  const s0=add(c,mul(n,-w*v)),hv=add(mul(dd,Math.cos(ang)),mul(n,-Math.sin(ang))),L=w*Lk;
+  const e=add(s0,mul(hv,L)),m=add(lerp(s0,e,.5),mul(dd,L*.12)),pts=[],K=6;
+  for(let k=0;k<=K;k++){const s=k/K,q=add(add(mul(s0,(1-s)*(1-s)),mul(m,2*s*(1-s))),mul(e,s*s));pts.push(back(q))}
+  const L2=[],R2=[];for(let k=0;k<=K;k++){const a=pts[Math.max(0,k-1)],z=pts[Math.min(K,k+1)],tx=z.x-a.x,ty=z.y-a.y,tl=Math.hypot(tx,ty)||1,nx=-ty/tl,ny=tx/tl,hw=lw0*.5*Math.pow(1-k/K,.6)+.15;
+   L2.push({x:pts[k].x+nx*hw,y:pts[k].y+ny*hw});R2.push({x:pts[k].x-nx*hw,y:pts[k].y-ny*hw})}
+  ctx.fillStyle=hexA(col,a0);ctx.beginPath();ctx.moveTo(L2[0].x,L2[0].y);for(const p of L2.slice(1))ctx.lineTo(p.x,p.y);for(const p of R2.reverse())ctx.lineTo(p.x,p.y);ctx.closePath();ctx.fill();
+ };
+ const dg=Math.PI/180;
+ for(let i=0;i<count;i++){
+  let t=Math.min(.985,R()*tMax);if(t<.1&&R()<.4)continue;
+  const j=Math.round(t*N),c=b.pts[j],w=b.ws[j],n=b.ns[j];
+  const dir=sub(b.pts[Math.min(N,j+1)],b.pts[Math.max(0,j-1)]),dd=mul(dir,1/(len(dir)||1));
+  const fade=tMax<1?Math.max(0,1-t/tMax*.8):1,a0=(.28+.3*R())*op*fade,lw=Math.max(.9,D*(.022+R()*.01));
+  if(t<.1){hair(c,dd,n,w,-.45+R()*.7,(78+R()*10)*dg,.55+R()*.3,a0*.85,lw);continue} // 眉頭：短直毛
+  const upper=t>.18&&t<.45&&R()<.06; // 上緣少量往外略下的毛，只在前半段，避免交叉
+  if(upper){const ang=-(10+R()*4)*dg;hair(c,dd,n,w,.48-R()*.12,ang,.32+R()*.15,a0*.8,lw*.85)}
+  else{const base=t<.55?62-(t-.1)/.45*32:30-(t-.55)/.45*20,ang=(base+R()*5-2.5)*dg;hair(c,dd,n,w,-(.52-R()*.6),ang,.5+R()*.3,a0,lw)}
+ }
+ ctx.restore();
+}
+function drawBrow(b,back,col,D){
+ ctx.save();ctx.globalCompositeOperation='multiply';
+ const op=S.op;
+ if(S.tech==='powder')drawPowder(b,back,col,D,.16*op,.62*op,.85*op,.32);
+ else if(S.tech==='hair'){drawPowder(b,back,col,D,.07*op,.2*op,.2*op,.3);drawHairStrokes(b,back,col,D,1,op)}
+ else{drawPowder(b,back,col,D,.02*op,.5*op,.82*op,.55);drawHairStrokes(b,back,col,D,.6,op)}
+ ctx.restore();
+}
+// 淡化原眉：取眉毛上方與下方的膚色做漸層補上，再用低解析度放大讓邊緣變柔（不靠 canvas blur）
+function skinAt(p,r){const d=img.getContext('2d').getImageData(Math.max(0,Math.round(p.x-r)),Math.max(0,Math.round(p.y-r)),Math.max(1,r*2),Math.max(1,r*2)).data;let a=0,b2=0,c=0,n=0;for(let i=0;i<d.length;i+=4){a+=d[i];b2+=d[i+1];c+=d[i+2];n++}return[a/n,b2/n,c/n]}
+function softErase(sd,back,D){
+ const r=Math.max(2,Math.round(D*.08)),pts=[.15,.5,.85].map(t=>{const i=Math.round(t*(sd.up.length-1));return i});
+ const above=pts.map(i=>skinAt(back({x:sd.up[i].x,y:sd.up[i].y-D*.5}),r)),below=pts.map(i=>skinAt(back({x:sd.lo[i].x,y:sd.lo[i].y+D*.32}),r));
+ const avg=a=>a[0].map((_,k)=>(a[0][k]+a[1][k]+a[2][k])/3),ca=avg(above),cb=avg(below);
+ const ou=sd.up.map(p=>back({x:p.x,y:p.y-D*.16})),ol=sd.lo.map(p=>back({x:p.x,y:p.y+D*.14})),all=ou.concat(ol),pad=D*.5;
+ const x0=Math.min(...all.map(p=>p.x))-pad,y0=Math.min(...all.map(p=>p.y))-pad,x1=Math.max(...all.map(p=>p.x))+pad,y1=Math.max(...all.map(p=>p.y))+pad;
+ const sc=Math.min(.5,1/Math.max(2,D*.1)),ow=Math.max(4,Math.ceil((x1-x0)*sc)),oh=Math.max(4,Math.ceil((y1-y0)*sc));
+ const off=document.createElement('canvas');off.width=ow;off.height=oh;const o=off.getContext('2d');o.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);
+ const top=back(sd.up[2]),bot=back(sd.lo[2]),g=o.createLinearGradient(top.x,top.y-D*.2,bot.x,bot.y+D*.2);
+ g.addColorStop(0,`rgb(${ca.map(v=>v|0).join(',')})`);g.addColorStop(1,`rgb(${cb.map(v=>v|0).join(',')})`);
+ o.fillStyle=g;polyPath(o,ou,ol);o.fill();
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalAlpha=.97;ctx.drawImage(off,x0,y0,ow/sc,oh/sc);ctx.globalAlpha=.6;ctx.drawImage(off,x0,y0,ow/sc,oh/sc);ctx.restore();
+}
 let glOverlap=false;
 function glassesPts(sd,g){ // 回傳鏡框外形（鏡像座標）
  const ew=dist(sd.in,sd.out),k={small:1.32,std:1.55,big:1.85}[S.gls],w=ew*k,h=w*({round:.8,square:.62,cat:.6,semi:.62,rimless:.66}[S.gl]||.62);
@@ -3148,37 +3316,8 @@ function draw(){
  for(const sd of G.sides){
   const b=browShape(sd,G,sh),back=sd.back;
   const up=b.up.map(back),lo=b.lo.map(back),pts=b.pts.map(back);
-  if(S.erase&&!(LM&&LM.clean)){ // 用眉毛上方的膚色蓋掉原眉
-   const ref=back({x:sd.up[2].x,y:sd.up[2].y-D*.55}),d=img.getContext('2d').getImageData(Math.round(ref.x)-3,Math.round(ref.y)-3,6,6).data;
-   let r=0,g=0,bb=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bb+=d[i+2]}const n=d.length/4;
-   const ou=sd.up.map(p=>back({x:p.x,y:p.y-D*.12})),ol=sd.lo.map(p=>back({x:p.x,y:p.y+D*.1}));
-   ctx.save();ctx.filter=`blur(${Math.max(2,D*.18)}px)`;ctx.fillStyle=`rgba(${r/n|0},${g/n|0},${bb/n|0},.92)`;
-   polyPath(ctx,ou,ol);ctx.fill();ctx.fill();ctx.restore();
-  }
-  ctx.save();ctx.globalCompositeOperation='multiply';
-  const head=pts[0],tail=pts[pts.length-1],gr=ctx.createLinearGradient(head.x,head.y,tail.x,tail.y);
-  const tech=S.tech;
-  if(tech!=='hair'){
-   const k=tech==='combo'?.6:1;
-   gr.addColorStop(0,hexA(col,.22*S.op*k));gr.addColorStop(.25,hexA(col,.7*S.op*k));gr.addColorStop(1,hexA(col,.88*S.op*k));
-   ctx.filter=`blur(${Math.max(1,D*.05)}px)`;ctx.fillStyle=gr;polyPath(ctx,up,lo);ctx.fill();ctx.filter='none';
-  }
-  if(tech!=='powder'){ // 毛流線條
-   const R=rng(7+sd.sgn*3),N=b.pts.length-1,count=Math.round(70*(tech==='combo'?.7:1));
-   ctx.lineCap='round';ctx.lineWidth=Math.max(1,D*.035);
-   for(let i=0;i<count;i++){
-    const t=Math.min(.98,R()),j=Math.round(t*N),c=b.pts[j],w=b.ws[j],n=b.ns[j];
-    if(tech==='combo'&&t>.75&&R()<.6)continue;
-    const dir=sub(b.pts[Math.min(N,j+1)],b.pts[Math.max(0,j-1)]),dl=len(dir)||1,dd=mul(dir,1/dl);
-    const ang=(t<.12?75:t<.5?45:20)*Math.PI/180+(R()-.5)*.25;
-    const s=add(c,mul(n,w*.45*(.3+.7*R()))),hv=add(mul(dd,Math.cos(ang)),mul(n,-Math.sin(ang)));
-    const L=w*(.75+.5*R())/Math.max(.35,Math.sin(ang));
-    const e=add(s,mul(hv,Math.min(L,w*2.2))),m=add(lerp(s,e,.5),mul(dd,w*.12));
-    const S1=back(s),E1=back(e),M1=back(m);
-    ctx.strokeStyle=hexA(col,(.5+.35*R())*S.op);ctx.beginPath();ctx.moveTo(S1.x,S1.y);ctx.quadraticCurveTo(M1.x,M1.y,E1.x,E1.y);ctx.stroke();
-   }
-  }
-  ctx.restore();
+  if(S.erase&&!(LM&&LM.clean))softErase(sd,back,D);
+  drawBrow(b,back,col,D);
   if(S.guide){
    const ac='#e0337a';ctx.save();ctx.strokeStyle=ac;ctx.fillStyle=ac;ctx.lineWidth=Math.max(1.5,D*.04);ctx.setLineDash([D*.25,D*.18]);
    const top=b.key[0].y-D*.8,lineTo=(a,p)=>{const y=top,x=lineAtY(a,p,y),A=back(a),B=back({x,y});ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()};
@@ -3192,7 +3331,7 @@ function draw(){
 
 // ---------- 更新畫面 ----------
 function update(){
- if(LM&&LM.src==='demo'&&LM.sig!==demoSig())refreshDemo();
+ if(LM&&LM.src==='demo'&&LM.sig!==demoKey())refreshDemo();
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlc','glc'],['cTech','tech']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
  $('bCompare').textContent=S.compare?'看試戴':'看原圖';
@@ -3257,7 +3396,7 @@ function update(){
 }
 // ---------- 收藏比較（IndexedDB，只存在本機） ----------
 let memLooks=[],dbp=null,picked=null;
-function db(){if(dbp)return dbp;dbp=new Promise((ok,no)=>{try{const q=indexedDB.open('brow-app',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('looks'))d.createObjectStore('looks',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return dbp}
+function db(){if(dbp)return dbp;dbp=new Promise((ok,no)=>{try{const q=indexedDB.open('brow-app',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('looks'))d.createObjectStore('looks',{keyPath:'id'});if(!d.objectStoreNames.contains('faces'))d.createObjectStore('faces',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return dbp}
 async function lookAll(){try{const d=await db();return await new Promise((ok,no)=>{const q=d.transaction('looks').objectStore('looks').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch{return memLooks}}
 async function lookPut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==x.id).concat(x)}}
 async function lookDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==id)}}
