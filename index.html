@@ -150,6 +150,8 @@ body.signing>*:not(#signPage){display:none!important}
 #signPage .sgtime input{width:3.2em;font:inherit;font-size:18px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;text-align:center}
 #sgPad{display:block;border:2px dashed #cdb9ad;border-radius:12px;background:#fff;touch-action:none}
 .imgview{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}.imgview img{max-width:100%;max-height:85vh}
+.tipbox.shoot{margin:8px 0}.tipbox.shoot ol{margin:6px 0 4px;padding-left:1.3em}.tipbox.shoot li{margin:3px 0}
+.srcbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
 <body>
@@ -170,6 +172,22 @@ body.signing>*:not(#signPage){display:none!important}
     <label class="btn srcbtn" id="fileBtn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
     <button class="srcbtn" id="demo">用示範臉</button>
   </div>
+  <div class="tipbox shoot" id="shootTips"><b>拍照要拍哪些部位？</b>
+    <ol>
+      <li><b>正臉（必拍，用來分析）：</b>上到髮際線、下到下巴、左右包含耳朵，眼睛平視鏡頭。拍的人站遠約一公尺、相機放大 2 倍，臉才不會變形；光線別太黃或太暗。</li>
+      <li><b>左側 45 度、右側 45 度：</b>看眉骨高低和眉尾走向。需要的話可再加拍正側面。</li>
+      <li><b>雙眉特寫：</b>鼻頭到額頭，兩邊眉毛都在畫面裡，看毛流、疏密和舊紋眉的顏色。</li>
+    </ol>
+    <p class="small" style="margin:4px 0"><b>站遠約一公尺、相機放大 2 倍拍，光線別太黃或太暗</b>，臉型和膚色會判得比較準。</p>
+    <details><summary>更多拍照注意事項</summary><ul>
+      <li>卸妝或只留淡妝，眉毛不要畫，關閉美顏濾鏡。</li>
+      <li>頭髮往後梳、瀏海夾起來，露出額頭和眉毛；先拿下眼鏡，眼鏡用 App 試戴。</li>
+      <li>表情放鬆，不要挑眉或皺眉，下巴不抬不壓。</li>
+      <li>坐在窗邊用自然光但避開直射陽光，或用環形燈；避免黃光、昏暗和一邊亮一邊暗。背景單純。</li>
+      <li>做完後用同樣的距離、角度和光線再拍一次，前後對照才準。</li>
+      <li>從相簿選照片時，臉寬最好有 300 像素以上（至少 200），頭歪不要超過 10 度。</li>
+    </ul></details>
+  </div>
   <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn">加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
   <div id="faceList"></div>
   <div id="cropBar" class="row" hidden>
@@ -179,51 +197,23 @@ body.signing>*:not(#signPage){display:none!important}
   </div>
   <div id="qc"></div>
   <div id="shots"></div>
-  <details class="tipbox">
-    <summary>拍照要拍哪些部位？</summary>
-    <ol>
-      <li><b>正臉（必拍，用來分析）：</b>上到髮際線、下到下巴、左右包含耳朵，眼睛平視鏡頭。拍的人站遠約一公尺、相機放大 2 倍，臉才不會變形；光線別太黃或太暗。</li>
-      <li><b>左側 45 度、右側 45 度：</b>看眉骨高低和眉尾走向。需要的話可再加拍正側面。</li>
-      <li><b>雙眉特寫：</b>鼻頭到額頭，兩邊眉毛都在畫面裡，看毛流、疏密和舊紋眉的顏色。</li>
-    </ol>
-    <ul>
-      <li>卸妝或只留淡妝，眉毛不要畫，關閉美顏濾鏡。</li>
-      <li>頭髮往後梳、瀏海夾起來，露出額頭和眉毛；先拿下眼鏡，眼鏡用 App 試戴。</li>
-      <li>表情放鬆，不要挑眉或皺眉，下巴不抬不壓。</li>
-      <li>坐在窗邊用自然光但避開直射陽光，或用環形燈；避免黃光、昏暗和一邊亮一邊暗。背景單純。</li>
-      <li>做完後用同樣的距離、角度和光線再拍一次，前後對照才準。</li>
-      <li>從相簿選照片時，臉寬最好有 300 像素以上（至少 200），頭歪不要超過 10 度。</li>
-    </ul>
-  </details>
-  <div class="row">
-    <button id="bGuide" aria-pressed="true">三點定位線</button>
-    <button id="bErase" aria-pressed="true">淡化原眉</button>
-    <button id="bCompare" aria-pressed="false">看原圖</button>
-    <button id="bGl" aria-pressed="true">顯示眼鏡</button>
-    <button id="bTrim" aria-pressed="false">修眉範圍</button>
-    <button id="bDims" aria-pressed="false">尺寸標註</button>
-    <label class="small" style="display:inline-flex;gap:4px;align-items:center">恢復期<select id="heal" style="font:inherit;font-size:16px"><option value="">不模擬</option><option value="d0">剛紋完</option><option value="d7">約第 7 天</option><option value="m1">約 1 個月後</option></select></label>
-  </div>
-  <div id="dimsBox" class="tipbox" hidden><div id="dimsList" class="small"></div><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">校正：兩眼內眼角實際距離<input type="number" id="calib" inputmode="decimal" step="0.5" min="20" max="50" placeholder="例如 32" style="width:6em;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)">mm（用尺量了再填，不填就用黑眼球估算）</label></div>
-  <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：新眉形外、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
-  <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。<b>站遠約一公尺、放大 2 倍拍，光線別太黃或太暗，臉型和膚色會判得比較準。</b></p>
 </div>
 
 <div style="display:grid;gap:16px">
 <section>
-  <h2>1. 臉部比例分析</h2>
-  <div class="grid2" id="stats"></div>
-  <div class="selgrid"><label>臉型（自動判斷，可改）<div class="chips" id="cFace"></div></label></div>
-  <ul class="tips small" id="notes"></ul>
-</section>
-
-<section>
-  <h2>2. 客人資料</h2>
+  <h2>1. 客人資料</h2>
   <div class="grid2">
     <label>客人稱呼<br><input type="text" id="who" placeholder="例如：王小姐" autocomplete="off"></label>
     <label>預約日期<br><input type="date" id="appt" style="font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
   </div>
   <p class="small">填了之後，收藏的眉形和諮詢紀錄會依客人和預約日期分組，下次可以叫出來。</p>
+</section>
+
+<section>
+  <h2>2. 臉部分析和客人特徵</h2>
+  <div class="grid2" id="stats"></div>
+  <div class="selgrid"><label>臉型（自動判斷，可改）<div class="chips" id="cFace"></div></label></div>
+  <ul class="tips small" id="notes"></ul>
   <h3>膚色、五官、眼鏡與感覺</h3>
   <div class="selgrid">
     <label>客人想呈現的感覺<div class="chips" id="cMood"></div></label>
@@ -255,15 +245,22 @@ body.signing>*:not(#signPage){display:none!important}
 </section>
 
 <section>
-  <h2>3. 推薦眉形</h2>
+  <h2>3. 推薦眉形和試戴</h2>
   <p class="small">點任何一款都能疊在照片上比較，推薦只是參考，最後由客人決定。</p>
   <div class="rec" id="recs"></div>
-  <h3>技法與色料建議</h3>
-  <ul class="tips" id="tech"></ul>
-</section>
-
-<section>
-  <h2>4. 微調試戴</h2>
+  <h3>試戴畫面</h3>
+  <p class="small">「看原圖」「修眉範圍」「尺寸標註」一次只開一個；打開的按鈕會變成桃紅色，照片右上角也會寫目前在看什麼。</p>
+  <div class="row">
+    <button id="bGuide" aria-pressed="true">三點定位線</button>
+    <button id="bErase" aria-pressed="true">淡化原眉</button>
+    <button id="bCompare" aria-pressed="false">看原圖</button>
+    <button id="bGl" aria-pressed="true">顯示眼鏡</button>
+    <button id="bTrim" aria-pressed="false">修眉範圍</button>
+    <button id="bDims" aria-pressed="false">尺寸標註</button>
+  </div>
+  <div id="dimsBox" class="tipbox" hidden><div id="dimsList" class="small"></div><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">校正：兩眼內眼角實際距離<input type="number" id="calib" inputmode="decimal" step="0.5" min="20" max="50" placeholder="例如 32" style="width:6em;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)">mm（用尺量了再填，不填就用黑眼球估算）</label></div>
+  <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：新眉形外、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
+  <h3>微調</h3>
   <div class="selgrid"><label>眉形<div class="chips" id="cShape"></div></label><label>技法效果<div class="chips" id="cTech"></div></label></div>
   <label class="sl">眉頭粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
   <p class="small" id="thAuto" style="margin:-4px 0 6px"></p>
@@ -274,10 +271,16 @@ body.signing>*:not(#signPage){display:none!important}
   <h3>色料</h3>
   <div class="sw" id="sw"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="addLook">＋ 加入比較（新增一張）</button><span class="small" id="lookMsg"></span></div>
+  <h3>技法與色料建議</h3>
+  <ul class="tips" id="tech"></ul>
 </section>
 
+
+
+
+
 <section>
-  <h2>收藏比較：讓客人選</h2>
+  <h2>4. 收藏比較：讓客人選</h2>
   <p class="small">客人喜歡的每一款都按「加入比較」新增一張預覽圖（含粗細、眉峰、眉尾、濃淡、顏色、技法、眼鏡）。點圖片可以套回那一款再調整，調好後按那張的「用目前設定更新」就會換成新的，不會多一張。「存成一張比較圖」只是把所有收藏拼成一張圖，不會新增收藏。圖只存在這支手機。</p>
   <div class="looks" id="looks"></div>
   <div class="row" style="margin-top:10px"><button class="pri" id="lookLine">分享給客人（LINE）</button><button id="lookSheet">存成一張比較圖</button></div>
@@ -294,7 +297,7 @@ body.signing>*:not(#signPage){display:none!important}
   </details>
   <h2>5. 諮詢摘要</h2>
   <pre id="sum"></pre>
-  <div class="row"><button class="pri" id="sendClient">傳方案給客人選（尚未決定）</button><button class="pri fin" id="sendFinal">確定這款，傳最終確認</button><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalTrim">附上修眉範圍</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalDims">附上尺寸標註</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalHeal">附上恢復期模擬</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalCare">附上補色和修改說明</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="attachPre" checked>傳方案和最終確認時附上紋眉前注意事項</label><button id="copy">複製摘要</button><button id="shot">存試戴圖</button><span class="small" id="copied"></span></div>
+  <div class="row"><button class="pri" id="sendClient">傳方案給客人選（尚未決定）</button><button class="pri fin" id="sendFinal">確定這款，傳最終確認</button><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalTrim">附上修眉範圍</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalDims">附上尺寸標註</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalCare">附上補色和修改說明</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="attachPre" checked>傳方案和最終確認時附上紋眉前注意事項</label><button id="copy">複製摘要</button><button id="shot">存試戴圖</button><span class="small" id="copied"></span></div>
   <p class="small">兩個按鈕都會打開手機的分享選單，選 LINE 再選客人。「傳方案」：還在挑的時候用，附 A、B、C 編號的比較圖，客人回代號就好。「確定這款」：用目前畫面上的這一款，做一張蓋「已確認」章的大圖和完整參數。要確定收藏裡的某一款，先點那張圖套回，再按「確定這款」。</p>
   <div class="row"><button class="pri" id="save">儲存這次諮詢</button></div>
   <p class="small">紀錄只存在這支手機的瀏覽器裡，不會上傳。清除瀏覽器資料或刪除 App 時會一起消失。</p>
@@ -318,7 +321,7 @@ body.signing>*:not(#signPage){display:none!important}
 
 
 <section>
-  <h2>6. 諮詢紀錄</h2>
+  <h2>7. 諮詢紀錄</h2>
   <div class="recs" id="hist"></div>
 </section>
 
@@ -2871,7 +2874,7 @@ const sendDoc=k=>shareOut('doc'+k,async()=>toFile(docCard(k),DOC_T[k]),docShareT
 $('sendPre').onclick=()=>sendDoc('pre');$('sendPost').onclick=()=>sendDoc('post');$('sendConsent').onclick=()=>sendDoc('consent');
 $('shotConsent').onclick=()=>shareCanvas(docCard('consent'),'紋眉同意書');
 const preAppend=()=>$('attachPre').checked?'\n\n'+docShareText('pre').replace(/^【紋眉前注意事項】\n[^\n]*\n/,'【紋眉前注意事項】\n'):'';
-tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');for(const [id,key] of [['bCompare','compare'],['bTrim','trim'],['bDims','dims']])$(id).onclick=()=>{const on=!S[key];S.compare=S.trim=S.dims=false;S[key]=on;update()}; // 看原圖、修眉範圍、尺寸標註一次只開一個$('heal').onchange=e=>{S.heal=e.target.value;update()};$('calib').oninput=e=>{S.calib=e.target.value;update()};
+tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');for(const [id,key] of [['bCompare','compare'],['bTrim','trim'],['bDims','dims']])$(id).onclick=()=>{const on=!S[key];S.compare=S.trim=S.dims=false;S[key]=on;update()}; // 看原圖、修眉範圍、尺寸標註一次只開一個$('calib').oninput=e=>{S.calib=e.target.value;update()};
 $('copy').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copied').textContent='已複製'},()=>{$('copied').textContent='無法自動複製，請長按上方文字選取'})};
 
 // ---------- 幾何 ----------
@@ -3238,7 +3241,7 @@ const STEPS=[
  {key:'l45',name:'左側 45 度',tip:'請客人往左轉約 45 度，看得到眉骨和眉尾',g:'side'},
  {key:'r45',name:'右側 45 度',tip:'請客人往右轉約 45 度，看得到眉骨和眉尾',g:'side'},
  {key:'close',name:'雙眉特寫',tip:'鏡頭靠近，兩邊眉毛放進框內，看清毛流和舊紋眉顏色',g:'close'}];
-let stream=null,step=0,facing='environment',lightTimer=null;
+let stream=null,step=0,facing='environment',lightTimer=null,camLive=false;
 function setStep(i){step=i;const s=STEPS[i];$('camTitle').textContent=`第 ${i+1}/${STEPS.length} 張：${s.name}`;$('camTip').textContent=s.tip;
  $('oval').className='oval '+s.g;$('ovalTxt').textContent=s.g==='close'?'兩邊眉毛放這條線上':'眉毛對齊這條線';$('skipShot').hidden=i===0;
  $('oval').style.transform=s.key==='r45'?'translateX(-6%) perspective(400px) rotateY(-28deg)':'';}
@@ -3251,13 +3254,13 @@ async function startStream(){
 $('camBtn').onclick=async()=>{
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('file').click();return}
  try{await startStream()}catch(err){say('這裡無法直接開相機。請按「從相簿選照片」，手機會讓你選擇「拍照」。');return}
- shots={};renderShots();$('cam').hidden=false;setStep(0);
+ shots={};renderShots();$('cam').hidden=false;setStep(0);camLive=true;update();
  const t=document.createElement('canvas');t.width=t.height=24;const tx=t.getContext('2d',{willReadFrequently:true});
  lightTimer=setInterval(()=>{const v=$('vid');if(!v.videoWidth)return;tx.drawImage(v,0,0,24,24);const d=tx.getImageData(0,0,24,24).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.299*d[i]+.587*d[i+1]+.114*d[i+2];s/=576;
   $('light').textContent=s<60?'光線太暗：請到窗邊或開燈':s>215?'光線太亮：請避開直射陽光':''},800);
 };
-function closeCam(){clearInterval(lightTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
-$('camClose').onclick=closeCam;
+function closeCam(){camLive=false;clearInterval(lightTimer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
+$('camClose').onclick=()=>{closeCam();update()};
 $('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await startStream()}catch(e){}};
 $('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;shots[STEPS[step].key]=fitCanvas(v,v.videoWidth,v.videoHeight,1600);renderShots();
  if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
@@ -3875,7 +3878,7 @@ addEventListener('resize',()=>fitPreview());
 function update(){
  if(LM&&LM.src==='demo'&&LM.sig!==demoKey())refreshDemo();
  syncGlc();
- {const sk=!LM?null:LM.src==='demo'?'demo':srcKind;for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
+ {const sk=camLive?'cam':!LM?null:LM.src==='demo'?'demo':srcKind;syncChips('cDk',LM&&LM.src==='demo'?(LM.faceId?'photo':'draw'):'');for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
  {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
@@ -4037,7 +4040,7 @@ function finalLines(st){const lb=lookLabel({set:st}),cl=COLORS.find(c=>c.id===st
 function wrapText(rows){ // 補色說明換行（每行約 36 個字）
  const out=[];for(const [t,v] of rows){const s2=`${t}：${v}`;for(const para of s2.split('\n')){let ln='';for(const ch of para){ln+=ch;if(ln.length>=36){out.push([ln,false]);ln=''}}if(ln)out.push([ln,false])}}return out}
 function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認」章＋完整參數
- const W=900,top=150,ih=900,ex=80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=$('finalHeal').checked,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
+ const W=900,top=150,ih=900,ex=80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=false,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
  x.fillStyle='#fffaf6';x.fillRect(0,0,W,c.height);x.fillStyle='#3a2319';x.fillRect(0,0,W,top);
  x.fillStyle='#fff';x.font='900 52px "Noto Sans TC",sans-serif';x.fillText('最終確認眉形',36,72);
  const who=$('who').value.trim();x.font='26px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText(`${who?who+'　':''}${date}`,38,118);
@@ -4092,7 +4095,7 @@ $('sendFinal').onclick=async()=>{
  S.final={set:st,at:new Date().toLocaleString('zh-TW',{hour12:false}),date};
  const key=clientKey();for(const l of (await lookAll()).filter(l=>l.client===key)){const v=sameSet(l.set,st);if(v!==!!l.picked){l.picked=v;await lookPut(l)}} // 收藏裡一樣的那款標成選定
  renderLooks();
- const who=$('who').value.trim(),text=`【最終確認眉形】\n${who?who+' 您好，':''}這是我們確認好的眉形：\n${finalLines(st).join('\n')}\n確認日期：${date}${(()=>{const cl=$('finalCare').checked?careLines():[];return cl.length?'\n\n【補色和修改說明】\n'+cl.map(([t,v])=>`${t}：${v}`).join('\n'):''})()}${$('finalHeal').checked?'\n\n剛紋完顏色會比較深，約 7 天結痂脫落時會變淡、可能不均，約 1 個月後顏色穩定（比剛紋完淡約 30～50%，僅供參考）。':''}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調，有想改的地方請先告訴我。${preAppend()}`;
+ const who=$('who').value.trim(),text=`【最終確認眉形】\n${who?who+' 您好，':''}這是我們確認好的眉形：\n${finalLines(st).join('\n')}\n確認日期：${date}${(()=>{const cl=$('finalCare').checked?careLines():[];return cl.length?'\n\n【補色和修改說明】\n'+cl.map(([t,v])=>`${t}：${v}`).join('\n'):''})()}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調，有想改的地方請先告訴我。${preAppend()}`;
  await shareOut('final',async()=>toFile(finalCard(st,date),'最終確認眉形'),text);
 };
 // ---------- QR code：客人用自己的手機開 App ----------
