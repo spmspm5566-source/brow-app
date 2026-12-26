@@ -100,7 +100,9 @@ h3{font-size:16px;margin:14px 0 6px}
  main{display:block}main>*{margin-bottom:20px}
  .stage{display:contents}.stage>*{margin-bottom:10px}
  .pinbox{position:sticky;top:env(safe-area-inset-top);z-index:30;background:var(--bg);padding-bottom:6px;box-shadow:0 8px 14px -8px rgba(0,0,0,.25)}
- .pinbox .cv canvas{width:auto;max-width:100%;max-height:36vh;margin:0 auto}
+ .pinbox .cv{height:46vh;overflow:hidden}
+ .pinbox .cv canvas{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}
+ .quick{padding:3px 6px}.quick button{min-height:38px;padding:4px 12px;font-size:14px}.quick .chips select{min-height:38px;padding:2px 8px}
 }
 .chips button{min-height:40px;padding:6px 13px;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -2843,11 +2845,12 @@ function strands(x,shape,n,gen,base,R,lw){
  x.restore();
 }
 function bez(p0,p1,p2,p3,n,wave,ph){const o=[];for(let i=0;i<=n;i++){const t=i/n,u=1-t;let px=u*u*u*p0[0]+3*u*u*t*p1[0]+3*u*t*t*p2[0]+t*t*t*p3[0],py=u*u*u*p0[1]+3*u*u*t*p1[1]+3*u*t*t*p2[1]+t*t*t*p3[1];if(wave)px+=Math.sin(t*Math.PI*4+ph)*wave*t;o.push([px,py])}return o}
+const demoCv={};
 function demoFace(){
  const f=FACE_GEO[S.face||'oval'],e=EYE_GEO[S.eye||'mid'],lid=S.lid||'double',nose=S.nose||'mid',hs=S.hs||'straight';
  let sk=[...SKIN_HEX[S.depth||2]];if(S.tone==='cool')sk=[sk[0]-2,sk[1]-5,sk[2]+9];if(S.tone==='warm')sk=[sk[0]-2,sk[1]+4,sk[2]-11];
  const skin=rgb(sk),shade=[sk[0]*.86,sk[1]*.76,sk[2]*.72],deep=sk.map(v=>v*.6),W=[255,255,255],hairH=HAIR_HEX[S.hair||'black'],hc=hexRgb(hairH);
- const c=document.createElement('canvas');c.width=900*DK;c.height=1100*DK;const x=c.getContext('2d'),C=450,R=rng(11);
+ const c=demoCv.a||(demoCv.a=document.createElement('canvas'));c.width=900*DK;c.height=1100*DK;const x=c.getContext('2d'),C=450,R=rng(11); // 重複使用同一張畫布，不讓記憶體越用越多
  x.setTransform(DK,0,0,DK,0,0);
  // 背景
  const bg=x.createRadialGradient(C,450,100,C,550,700);bg.addColorStop(0,'#ece5e0');bg.addColorStop(1,'#cfc4bd');x.fillStyle=bg;x.fillRect(0,0,900,1100);
@@ -2948,7 +2951,7 @@ function demoFace(){
    if(hs==='short'){const s=t;return bez([C+90+R()*20,crown+10],[C+20,ft+10],[C-f.fw*.4-s*40,ft+40+s*30],[C-tw-10+s*30,ft+120+s*60],10)}
    const left=t<.5,s=left?t*2:(t-.5)*2,sg=left?-1:1;
    return bez([part[0]+(R()-.5)*8,part[1]+4],[C+sg*f.fw*(.35+.3*s),ft-30+s*20],[C+sg*(f.fw+s*30),ft+120+s*20],[C+sg*(f.cw+4+s*(tw-f.cw+30)),575],14,hs==='wavy'?6:0,R()*6)},hc,R,1.1);x.restore()}
- const clean=document.createElement('canvas');clean.width=c.width;clean.height=c.height;clean.getContext('2d').drawImage(c,0,0);
+ const clean=demoCv.b||(demoCv.b=document.createElement('canvas'));clean.width=c.width;clean.height=c.height;clean.getContext('2d').drawImage(c,0,0);
  // 原生眉：細毛流
  const eb=ey-(e.open*1.35)-(lid==='single'?38:48),bcol=[hc[0]*.6+78,hc[1]*.6+56,hc[2]*.6+42];
  const bA={up:[[340+e.hw-2,eb-6],[340+e.hw*.5,eb-15],[340,eb-21],[340-e.hw*.5,eb-19],[340-e.hw-14,eb-8]],lo:[[340+e.hw-2,eb+12],[340+e.hw*.5,eb+6],[340,eb+2],[340-e.hw*.5,eb+3],[340-e.hw-12,eb+6]]};
@@ -2972,6 +2975,7 @@ function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者�
  if(S.demoKind==='photo'&&faceSet&&faceSet.length){const f=pickFace();if(f){if(f.c){useFace(f);return}
    faceCanvas(f).then(()=>{if(S.demoKind==='photo'&&pickFace()===f){useFace(f);update()}}).catch(e=>{console.error(e);say('這張示範臉載入失敗')});
    if(LM)return}} // 大圖載入中先保留目前畫面
+ if(LM&&LM.kind==='photo'&&faceSet){const prev=faceSet.find(x=>x.id===LM.faceId);if(prev&&prev.c){prev.c.width=prev.c.height=0;prev.c=null}}
  const d=demoFace();img=d.c;LM=d.L;G=buildGeom(d.L);
  if(cv.width!==d.c.width){cv.width=d.c.width;cv.height=d.c.height}
  S.faceAuto=S.face||'oval';S.face=S.faceAuto;S.eyeAuto=S.eye;S.depthAuto=S.depth||2;S.depth=S.depthAuto;
@@ -3120,13 +3124,15 @@ async function faceAll(){try{const d=await db();return await new Promise((ok,no)
 async function facePut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==x.id).concat(x)}}
 async function faceDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==id)}}
 async function decodeFace(r){ // 只做縮圖；大圖等到要用時才載入，避免手機記憶體不夠
+ // iPhone 的資料庫圖片晚點再讀會失敗，所以一讀出來就先轉成位元組留著
+ const buf=await r.blob.arrayBuffer();r={...r,blob:new Blob([buf],{type:r.blob.type||'image/jpeg'})};
  const im=await blobImg(r.blob);
  if(!r.manual&&r.lv!==2){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const g=buildGeom(r.L);
   r={...r,face:classify(g),eye:eyeOf(r.L,g),depth:depthOf(c,r.L,g),lv:2};c.width=c.height=0;try{await facePut({...r})}catch(e){}}
  const t=document.createElement('canvas'),k=120/im.width;t.width=120;t.height=Math.round(im.height*k);t.getContext('2d').drawImage(im,0,0,t.width,t.height);
  const thumb=t.toDataURL('image/jpeg',.7);t.width=t.height=0;return{...r,thumb}}
 function faceCanvas(f){if(f.c)return Promise.resolve(f.c);
- if(!f.loading)f.loading=(async()=>{const im=await blobImg(f.blob),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);f.c=c;f.loading=null;return c})();
+ if(!f.loading)f.loading=(async()=>{let im;try{im=await blobImg(f.blob)}catch(e){const r=(await faceAll()).find(x=>x.id===f.id);if(!r)throw e;f.blob=new Blob([await r.blob.arrayBuffer()],{type:'image/jpeg'});im=await blobImg(f.blob)}const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);f.c=c;f.loading=null;return c})().catch(e=>{f.loading=null;throw e});
  return f.loading}
 async function loadFaces(force){
  if(facePromise&&!force)return facePromise;
@@ -3494,13 +3500,13 @@ function drawGlasses(){
 }
 function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
- if(!img){ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--card')||'#eee';ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.fillStyle='#8a776c';ctx.font='600 40px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('上傳正臉照片，或按「用示範臉」',cv.width/2,cv.height/2);return}
+ if(!img||!img.width){ctx.fillStyle='#efe7e1';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#8a776c';ctx.font='600 40px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('上傳正臉照片，或按「用示範臉」',cv.width/2,cv.height/2);fitPreview();return}
  ctx.drawImage(S.erase&&LM&&LM.clean&&G&&!S.compare&&!manual?LM.clean:img,0,0);
  if(cropR){ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.rect(cropR.x,cropR.y+cropR.h,cropR.w,-cropR.h);ctx.fill('evenodd');
-  ctx.strokeStyle='#e27aa3';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(cropR.x,cropR.y,cropR.w,cropR.h);return}
- if(manual){ctx.fillStyle='#e0337a';for(const p of manual){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,cv.width/120),0,7);ctx.fill()}return}
- if(!G||S.compare)return;
+  ctx.strokeStyle='#e27aa3';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(cropR.x,cropR.y,cropR.w,cropR.h);fitPreview();return}
+ if(manual){ctx.fillStyle='#e0337a';for(const p of manual){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,cv.width/120),0,7);ctx.fill()}fitPreview();return}
+ if(!G||S.compare){fitPreview();return}
  const sh=SHAPES.find(s=>s.id===S.shape),col=COLORS.find(c=>c.id===S.color).hex,D=G.irisD;
  for(const sd of G.sides){
   const b=browShape(sd,G,sh),back=sd.back;
@@ -3516,8 +3522,21 @@ function draw(){
   }
  }
  drawGlasses();
+ fitPreview();
 }
 
+// 手機上把臉放大置中：以臉寬約佔預覽框九成來縮放，裁掉多餘的背景
+function fitPreview(){
+ const box=cv.parentElement;if(!box||!cv.style)return;
+ if(typeof matchMedia!=='function'||!matchMedia('(max-width:899px)').matches){cv.style.width='';cv.style.height='';cv.style.transform='';return}
+ const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh||!cv.width)return;
+ let s=Math.min(bw/cv.width,bh/cv.height),fx=cv.width/2,fy=cv.height/2;
+ if(G&&LM&&!cropR&&!manual){s=Math.max(bw/cv.width,Math.min(bw*.95/G.W,bh*.98/(G.H*1.1)));const t=LM.top,ch=LM.chin;fx=(LM.cheekA.x+LM.cheekB.x)/2;fy=(t.y*.52+ch.y*.48)}
+ const w=cv.width*s,h=cv.height*s;let x=bw/2-fx*s,y=bh/2-fy*s;
+ x=w<=bw?(bw-w)/2:Math.min(0,Math.max(bw-w,x));y=h<=bh?(bh-h)/2:Math.min(0,Math.max(bh-h,y));
+ cv.style.width=w+'px';cv.style.height=h+'px';cv.style.transform=`translate(${x}px,${y}px)`;
+}
+addEventListener('resize',()=>fitPreview());
 // ---------- 更新畫面 ----------
 function update(){
  if(LM&&LM.src==='demo'&&LM.sig!==demoKey())refreshDemo();
