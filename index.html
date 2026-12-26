@@ -86,18 +86,21 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 h2{font-size:20px;margin:0 0 10px;line-height:1.25}
 h3{font-size:16px;margin:14px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.srcbtn.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .selgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px}
 .selgrid label{display:block;font-size:14px;font-weight:600;min-width:0}
 .selgrid .chips{margin-top:4px}
 #glMore{display:contents}#glMore[hidden]{display:none}
 .chips select{width:100%;min-height:44px;font:inherit;font-size:16px;font-weight:400;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.pinbtn{display:none}
+.pinbox{display:grid;gap:8px}
+.quick{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.qsel{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600;flex:1;min-width:0}.qsel .chips{flex:1;min-width:0}
+.quick button{white-space:nowrap;min-height:44px}
 @media(max-width:899px){
  main{display:block}main>*{margin-bottom:20px}
  .stage{display:contents}.stage>*{margin-bottom:10px}
- .pinbtn{display:inline-flex}
- body:not(.nopin) .cv{position:sticky;top:env(safe-area-inset-top);z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.18)}
- body:not(.nopin) .cv canvas{width:auto;max-width:100%;max-height:42vh;margin:0 auto}
+ .pinbox{position:sticky;top:env(safe-area-inset-top);z-index:30;background:var(--bg);padding-bottom:6px;box-shadow:0 8px 14px -8px rgba(0,0,0,.25)}
+ .pinbox .cv canvas{width:auto;max-width:100%;max-height:36vh;margin:0 auto}
 }
 .chips button{min-height:40px;padding:6px 13px;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -135,11 +138,14 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
 </div></header>
 <main>
 <div class="stage">
+  <div class="pinbox">
   <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="msg" id="msg"></div></div>
+  <div class="quick"><label class="qsel">眉形<div class="chips" id="qShape"></div></label><button id="b3d" class="pri">3D 轉角度看</button></div>
+  </div>
   <div class="row">
-    <button class="pri" id="camBtn">現場拍照</button>
-    <label class="btn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
-    <button id="demo">用示範臉</button>
+    <button class="srcbtn" id="camBtn">現場拍照</button>
+    <label class="btn srcbtn" id="fileBtn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
+    <button class="srcbtn" id="demo">用示範臉</button>
   </div>
   <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn">加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
   <div id="faceList"></div>
@@ -171,8 +177,6 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <button id="bErase" aria-pressed="true">淡化原眉</button>
     <button id="bCompare" aria-pressed="false">看原圖</button>
     <button id="bGl" aria-pressed="true">顯示眼鏡</button>
-    <button id="b3d" class="pri">3D 轉角度看</button>
-    <button id="bPin" class="pinbtn" aria-pressed="true">預覽固定在上方</button>
   </div>
   <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。<b>站遠約一公尺、放大 2 倍拍，光線別太黃或太暗，臉型和膚色會判得比較準。</b></p>
 </div>
@@ -2675,7 +2679,7 @@ const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'
 
 // ---------- 狀態 ----------
 let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,demoKind:'draw',facePick:null};
-let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null;
+let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null,srcKind=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const say=t=>{$('msg').textContent=t||''};
@@ -2714,9 +2718,7 @@ $('wantHair').onchange=e=>{S.wantHair=e.target.checked;S.userTech=false;update()
 $('sw').innerHTML=COLORS.map(c=>`<button data-k="${c.id}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
 $('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.k;S.userColor=true;update()};
 chips('cShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true});
-// 手機上試戴畫面固定在上方（可關）
-{const pin=localStorage.getItem('pin')!=='0';document.body.classList.toggle('nopin',!pin);$('bPin').setAttribute('aria-pressed',String(pin));
- $('bPin').onclick=()=>{const on=document.body.classList.toggle('nopin');$('bPin').setAttribute('aria-pressed',String(!on));localStorage.setItem('pin',on?'0':'1')}}
+chips('qShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true}); // 固定在預覽下方的眉形選單
 $('recs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.k;S.userShape=true;update()};
 for(const [id,key] of [['rTh','th'],['rArch','arch'],['rLen','len'],['rOp','op']])$(id).oninput=e=>{S[key]=+e.target.value;update()};
 const tog=(id,key)=>{$(id).onclick=()=>{S[key]=!S[key];update()}};
@@ -2967,7 +2969,9 @@ function demoFace(){
  return{c,L};
 }
 function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者選的值
- if(S.demoKind==='photo'&&faceSet&&faceSet.length){const f=pickFace();if(f){useFace(f);return}}
+ if(S.demoKind==='photo'&&faceSet&&faceSet.length){const f=pickFace();if(f){if(f.c){useFace(f);return}
+   faceCanvas(f).then(()=>{if(S.demoKind==='photo'&&pickFace()===f){useFace(f);update()}}).catch(e=>{console.error(e);say('這張示範臉載入失敗')});
+   if(LM)return}} // 大圖載入中先保留目前畫面
  const d=demoFace();img=d.c;LM=d.L;G=buildGeom(d.L);
  if(cv.width!==d.c.width){cv.width=d.c.width;cv.height=d.c.height}
  S.faceAuto=S.face||'oval';S.face=S.faceAuto;S.eyeAuto=S.eye;S.depthAuto=S.depth||2;S.depth=S.depthAuto;
@@ -3059,7 +3063,7 @@ cv.addEventListener('pointerup',()=>{drag=null});
 $('file').onchange=e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';
  const url=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const c=fitCanvas(im,im.naturalWidth,im.naturalHeight,1600);URL.revokeObjectURL(url);shots={};renderShots();processImage(c,'照片檢查')};
+ im.onload=()=>{srcKind='file';const c=fitCanvas(im,im.naturalWidth,im.naturalHeight,1600);URL.revokeObjectURL(url);shots={};renderShots();processImage(c,'照片檢查')};
  im.src=url;
 };
 // ---------- 現場拍照 ----------
@@ -3092,7 +3096,7 @@ $('flip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{awai
 $('snap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;shots[STEPS[step].key]=fitCanvas(v,v.videoWidth,v.videoHeight,1600);renderShots();
  if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
 $('skipShot').onclick=()=>{if(step<STEPS.length-1)setStep(step+1);else $('camDone').click()};
-$('camDone').onclick=()=>{if(!shots.front){$('camTip').textContent='請先拍正臉，正臉是用來分析的';return}closeCam();processImage(shots.front,'正臉照片檢查')};
+$('camDone').onclick=()=>{if(!shots.front){$('camTip').textContent='請先拍正臉，正臉是用來分析的';return}srcKind='cam';closeCam();processImage(shots.front,'正臉照片檢查')};
 function startManual(why){manual=[];LM=null;G=null;say(`${why}改用手動：請依序點 6 個位置。現在請點：${MANUAL_STEPS[0]}`);update()}
 $('demo').onclick=startDemo;
 
@@ -3107,17 +3111,23 @@ const toBlob=(c,q=.9)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
 async function analyzeBase(src){ // 找特徵點 → 自動框臉 → 判斷臉型、眼睛、膚色
  const c0=fitCanvas(src,src.naturalWidth||src.width,src.naturalHeight||src.height,1600);
  const L0=await detectOn(c0);if(!L0)return null;
- const r=autoCrop(L0,c0),k=Math.min(1,1200/Math.max(r.w,r.h)),c=document.createElement('canvas');
- c.width=Math.round(r.w*k);c.height=Math.round(r.h*k);c.getContext('2d').drawImage(c0,r.x,r.y,r.w,r.h,0,0,c.width,c.height);
+ const r=autoCrop(L0,c0),k=Math.min(1,1000/Math.max(r.w,r.h)),c=document.createElement('canvas');
+ c.width=Math.round(r.w*k);c.height=Math.round(r.h*k);c.getContext('2d').drawImage(c0,r.x,r.y,r.w,r.h,0,0,c.width,c.height);c0.width=c0.height=0; // 放掉暫存畫布
  const L=mapPts(L0,p=>({x:(p.x-r.x)*k,y:(p.y-r.y)*k}));L.eA.irisR*=k;L.eB.irisR*=k;
  const g=buildGeom(L);return{c,L,face:classify(g),eye:eyeOf(L,g),depth:depthOf(c,L,g)};
 }
 async function faceAll(){try{const d=await db();return await new Promise((ok,no)=>{const q=d.transaction('faces').objectStore('faces').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch{return memFaces.slice()}}
 async function facePut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==x.id).concat(x)}}
 async function faceDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('faces','readwrite');t.objectStore('faces').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memFaces=memFaces.filter(f=>f.id!==id)}}
-async function decodeFace(r){const im=await blobImg(r.blob),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);
- if(!r.manual){const g=buildGeom(r.L);r={...r,face:classify(g),eye:eyeOf(r.L,g),depth:depthOf(c,r.L,g)}} // 判斷方式更新時自動重算，手動改過的保留
- const t=document.createElement('canvas'),k=120/c.width;t.width=120;t.height=Math.round(c.height*k);t.getContext('2d').drawImage(c,0,0,t.width,t.height);return{...r,c,thumb:t.toDataURL('image/jpeg',.7)}}
+async function decodeFace(r){ // 只做縮圖；大圖等到要用時才載入，避免手機記憶體不夠
+ const im=await blobImg(r.blob);
+ if(!r.manual&&r.lv!==2){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);const g=buildGeom(r.L);
+  r={...r,face:classify(g),eye:eyeOf(r.L,g),depth:depthOf(c,r.L,g),lv:2};c.width=c.height=0;try{await facePut({...r})}catch(e){}}
+ const t=document.createElement('canvas'),k=120/im.width;t.width=120;t.height=Math.round(im.height*k);t.getContext('2d').drawImage(im,0,0,t.width,t.height);
+ const thumb=t.toDataURL('image/jpeg',.7);t.width=t.height=0;return{...r,thumb}}
+function faceCanvas(f){if(f.c)return Promise.resolve(f.c);
+ if(!f.loading)f.loading=(async()=>{const im=await blobImg(f.blob),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);f.c=c;f.loading=null;return c})();
+ return f.loading}
 async function loadFaces(force){
  if(facePromise&&!force)return facePromise;
  facePromise=(async()=>{
@@ -3127,8 +3137,8 @@ async function loadFaces(force){
    try{res=await fetch(n)}catch{break}
    if(!res.ok||!/^image\//.test(res.headers.get('content-type')||''))break;
    const blob=await res.blob(),id=`b:${n}:${blob.size}`;if(recs.some(r=>r.id===id))continue;
-   try{say(`分析內建示範臉 ${n}…`);const a=await analyzeBase(await blobImg(blob));
-    if(a){const rec={id,name:n,bundled:true,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:i};await facePut(rec);recs.push(rec)}}catch(e){console.error(e)}}
+   try{say(`分析內建示範臉 ${n}…`);$('qc').innerHTML=`<p class="small">正在分析內建真人示範臉第 ${i} 張…第一次會比較久，之後就很快。</p>`;const a=await analyzeBase(await blobImg(blob));
+    if(a){const rec={id,name:n,bundled:true,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:i,lv:2};a.c.width=a.c.height=0;await facePut(rec);recs.push(rec)}}catch(e){console.error(e)}}
   const out=[];for(const r of recs){try{out.push(await decodeFace(r))}catch{}}
   out.sort((a,b)=>(b.bundled?1:0)-(a.bundled?1:0)||a.ts-b.ts);
   faceSet=out;renderFaces();return out})();
@@ -3143,6 +3153,7 @@ function pickFace(){ // 挑最接近目前選項的真人臉：臉型最重要�
  return best;
 }
 function useFace(f){
+ const prev=LM&&LM.kind==='photo'&&faceSet&&faceSet.find(x=>x.id===LM.faceId);if(prev&&prev!==f&&prev.c){prev.c.width=prev.c.height=0;prev.c=null} // 只留目前用的大圖
  img=f.c;LM={...mapPts(f.L,p=>({x:p.x,y:p.y})),src:'demo',kind:'photo',faceId:f.id,sig:photoSig()};G=buildGeom(LM);
  if(cv.width!==img.width||cv.height!==img.height){cv.width=img.width;cv.height=img.height}
  S.faceAuto=f.face;S.eyeAuto=f.eye;S.depthAuto=f.depth;
@@ -3158,7 +3169,7 @@ function renderFaces(){
 }
 async function startDemo(){
  cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;
- if(S.demoKind==='photo'){try{await loadFaces()}catch(e){console.error(e)}say('');if(!faceSet||!faceSet.length){renderFaces();S.demoKind='draw';syncChips('cDk','draw');say('還沒有真人示範臉，先用程式畫的臉')}}
+ if(S.demoKind==='photo'){syncChips('cDk','photo');$('qc').innerHTML='<p class="small">載入真人示範臉中…</p>';try{await loadFaces()}catch(e){console.error(e);facePromise=null}say('');if(!faceSet||!faceSet.length){renderFaces();S.demoKind='draw';syncChips('cDk','draw');say('還沒有真人示範臉，先用程式畫的臉')}}
  refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();
 }
 $('cDk').innerHTML='<button data-k="draw">程式畫的臉</button><button data-k="photo">真人示範臉</button>';syncChips('cDk',S.demoKind);
@@ -3170,7 +3181,7 @@ $('faceList').onclick=async e=>{
   $('faceEdit').scrollIntoView({block:'nearest'});return}
  const sv=e.target.closest('button[data-save],button[data-auto]');
  if(sv){const id=sv.dataset.save||sv.dataset.auto,recs=await faceAll(),r=recs.find(x=>x.id===id);if(!r)return;
-  if(sv.dataset.save){r.face=$('feFace').value;r.eye=$('feEye').value;r.depth=+$('feDepth').value;r.manual=true}else delete r.manual;
+  if(sv.dataset.save){r.face=$('feFace').value;r.eye=$('feEye').value;r.depth=+$('feDepth').value;r.manual=true}else{delete r.manual;delete r.lv}
   await facePut(r);await loadFaces(true);if(LM&&LM.faceId===id)startDemo();else renderFaces();return}
  if(e.target.closest('button[data-cancel]')){$('faceEdit').innerHTML='';return}
  const del=e.target.closest('button[data-del]');
@@ -3184,7 +3195,7 @@ $('faceFile').onchange=async e=>{
  for(const [i,f] of files.entries()){
   say(`分析第 ${i+1}/${files.length} 張…`);
   try{const a=await analyzeBase(await blobImg(f));if(!a){bad++;continue}
-   await facePut({id:'u'+Date.now()+'_'+i,name:f.name,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:Date.now()+i});ok++}
+   await facePut({id:'u'+Date.now()+'_'+i,name:f.name,blob:await toBlob(a.c),L:a.L,face:a.face,eye:a.eye,depth:a.depth,ts:Date.now()+i,lv:2});a.c.width=a.c.height=0;ok++}
   catch(err){console.error(err);bad++}
  }
  await loadFaces(true);say('');
@@ -3403,8 +3414,10 @@ function crClosed(q,seg){const out=[],n=q.length; // Catmull-Rom 平滑封閉曲
  return out}
 function glassesPts(sd,g){ // 鏡框外形（鏡像座標：往外 +x、往上 -y）；x 從 -0.5（鼻側）到 0.5（外側）
  // 鏡框總寬約是臉寬的九成（真實眼鏡約 135–140mm）；鼻橋至少留約 1.2 個黑眼球寬
- const ew=dist(sd.in,sd.out),D=g.irisD,cx0=sd.iris.x+ew*.03,s={small:.9,std:1,big:1.08}[S.gls];
- let w=2*(g.W*.5*s-cx0);w=Math.min(w,2*(cx0-D*.5));w=Math.max(w,ew*1.3);
+ // 先算標準大小，再依「鏡框大小」放大縮小：鼻側內緣固定，往外、往上下長
+ const ew=dist(sd.in,sd.out),D=g.irisD,cx0=sd.iris.x+ew*.03,s={small:.84,std:1,big:1.18}[S.gls];
+ let w0=2*(g.W*.5-cx0);w0=Math.min(w0,2*(cx0-D*.5));w0=Math.max(w0,ew*1.3);
+ const inner=Math.max(cx0-w0/2,D*.5),w=w0*s,cx=inner+w/2;
  const H={round:.84,square:.6,cat:.62,semi:.62,rimless:.62}[S.gl]||.6,h=w*H;
  let unit=[];
  if(S.gl==='round'){for(let i=0;i<64;i++){const a=i/64*Math.PI*2;unit.push({x:Math.cos(a)*.5,y:Math.sin(a)*.5})}}
@@ -3416,7 +3429,7 @@ function glassesPts(sd,g){ // 鏡框外形（鏡像座標：往外 +x、往上 -
    unit.push({x,y})}}
  // 位置：鏡片中心對準瞳孔略高，上緣要在眉毛下方
  const bl=browShape(sd,g,SHAPES.find(s=>s.id===S.shape)),browLow=Math.max(...bl.lo.slice(1,-1).map(p=>p.y));
- let c={x:cx0,y:sd.iris.y-h*.04};
+ let c={x:cx,y:sd.iris.y-h*.04};
  const top=c.y+Math.min(...unit.map(p=>p.y))*h,minTop=browLow+D*.18;
  if(top<minTop)c.y+=minTop-top;
  const pts=unit.map(p=>({x:c.x+p.x*w,y:c.y+p.y*h}));
@@ -3438,7 +3451,7 @@ function glPath(P,close){ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):
 function drawGlasses(){
  if(!G||S.gl==='none'||!S.showGl||S.compare)return;
  const D=G.irisD,rim=S.gl==='rimless',metal=S.glm==='metal'||rim,pal=GLPAL[S.glc]||GLPAL.black;
- const lw=rim?Math.max(1,D*.035):S.glm==='metal'?D*({thin:.035,mid:.05,thick:.08}[S.glw]):D*({thin:.06,mid:.12,thick:.22}[S.glw]); // 金屬框本來就細
+ const lw=rim?Math.max(1,D*.035):S.glm==='metal'?D*({thin:.03,mid:.06,thick:.11}[S.glw]):D*({thin:.06,mid:.12,thick:.22}[S.glw]); // 金屬框本來就細
  const L=LM,faceX=sgn=>{const c=sgn<0?L.cheekA:L.cheekB;return Math.abs(G.toF(c).x)};
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
  const bridge=[];
@@ -3509,7 +3522,8 @@ function draw(){
 function update(){
  if(LM&&LM.src==='demo'&&LM.sig!==demoKey())refreshDemo();
  syncGlc();
- for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape']])syncChips(el,S[k]);
+ {const sk=!LM?null:LM.src==='demo'?'demo':srcKind;for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
+ for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
  $('bCompare').textContent=S.compare?'看試戴':'看原圖';
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
