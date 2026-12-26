@@ -40,6 +40,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;bo
 .hdrow button{background:rgba(255,255,255,.12);color:#f6ede7;border-color:rgba(255,255,255,.35)}
 #qrBox{position:fixed;inset:0;z-index:60;background:rgba(15,10,8,.72);display:grid;place-items:center;padding:16px}
 #qrBox[hidden]{display:none}
+#v3d{position:fixed;inset:0;z-index:60;background:rgba(15,10,8,.72);display:grid;place-items:center;padding:12px;overflow:auto}#v3d[hidden]{display:none}#v3d .card{background:#fff;color:#2a1c15;border-radius:18px;padding:14px;max-width:600px;width:100%;text-align:center}#v3cv{display:block;margin:6px auto;border-radius:12px;touch-action:none;background:#eee}#v3d .row button{width:auto;flex:1 1 auto}
 #qrBox .card{background:#fff;color:#2a1c15;border-radius:18px;padding:20px;max-width:420px;width:100%;text-align:center}
 #qrBox canvas{width:min(78vw,320px);height:auto;image-rendering:pixelated;margin:8px auto;display:block}
 #qrBox .url{font-size:13px;word-break:break-all;color:#6f5d53}
@@ -157,6 +158,7 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <button id="bErase" aria-pressed="true">淡化原眉</button>
     <button id="bCompare" aria-pressed="false">看原圖</button>
     <button id="bGl" aria-pressed="true">顯示眼鏡</button>
+    <button id="b3d" class="pri">3D 轉角度看</button>
   </div>
   <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。</p>
 </div>
@@ -283,6 +285,18 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <p style="margin:6px 0">客人在自己的手機上拍照、試戴，照片只存在客人手機裡。</p>
     <p class="url" id="qrUrl"></p>
     <button id="qrClose" class="pri" style="background:#9b2f5a;color:#fff;border:0">關閉</button>
+  </div>
+</div>
+<div id="v3d" hidden role="dialog" aria-label="3D 轉角度看">
+  <div class="card">
+    <b style="font-size:18px">3D 轉角度看</b>
+    <p class="small" style="margin:4px 0">用手指左右、上下拖曳。左右 30 度內最自然，轉太多臉頰邊緣會拉長。3D 只有臉部，不顯示眼鏡。</p>
+    <canvas id="v3cv" width="560" height="672" aria-label="可旋轉的 3D 臉"></canvas>
+    <p class="small" id="v3ang" style="margin:4px 0"></p>
+    <div class="row" style="justify-content:center">
+      <button id="v3l">臉轉向左</button><button id="v3reset">正面</button><button id="v3r">臉轉向右</button><button id="v3auto" aria-pressed="true">自動轉</button>
+    </div>
+    <button id="v3close" class="pri" style="background:#9b2f5a;color:#fff;border:0;margin-top:8px">關閉</button>
   </div>
 </div>
 <footer>版本 1.0。臉型門檻、眉形參數與推薦規則都是初版，需要紋眉師用真實客人照片校正。推薦只供參考，最後以紋眉師判斷為準。粗細的毫米數用黑眼球直徑約 11.7 mm 換算，是估計值。</footer>
@@ -2650,7 +2664,7 @@ const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'
 
 // ---------- 狀態 ----------
 let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,demoKind:'draw',facePick:null};
-let img=null,LM=null,G=null,manual=null,landmarker=null;
+let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const say=t=>{$('msg').textContent=t||''};
@@ -2963,7 +2977,7 @@ async function getLandmarker(){
  const buf=new Uint8Array(got);let o=0;for(const p of parts){buf.set(p,o);o+=p.length}
  say('啟動辨識引擎…');
  const files={wasmLoaderPath:new URL('vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('vision_wasm_internal.wasm',location.href).href};
- landmarker=await mp.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
+ landmarkerMod=mp;landmarker=await mp.FaceLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',numFaces:1});
  return landmarker;
 }
 // ---------- 照片流程：偵測 → 檢查 → 裁切 → 分析 ----------
@@ -3144,6 +3158,80 @@ $('faceFile').onchange=async e=>{
  if(ok){S.demoKind='photo';S.facePick=null;await startDemo()}
  $('qc').insertAdjacentHTML('afterbegin',`<p class="${bad?'warn':'ok'}">${ok?`加入了 ${ok} 張真人示範臉。`:''}${bad?`${bad} 張找不到正臉，沒有加入。`:''}</p>`);
 };
+
+// ---------- 3D 轉角度看：用 MediaPipe 的 478 個立體特徵點做臉部網格，把目前的試戴畫面貼上去 ----------
+let v3={gl:null,yaw:0,pitch:0,auto:false,raf:0,n:0,t0:0};
+function m4mul(a,b){const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];r[i*4+j]=s}return r}
+function m4persp(fov,asp,n,f){const t=1/Math.tan(fov/2),r=new Float32Array(16);r[0]=t/asp;r[5]=t;r[10]=(f+n)/(n-f);r[11]=-1;r[14]=2*f*n/(n-f);return r}
+function m4rot(yaw,pitch,dz){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+ // Rx(pitch)·Ry(yaw)，再往後移 dz（欄主序）
+ return new Float32Array([cy,sp*sy,-cp*sy,0, 0,cp,sp,0, sy,-sp*cy,cp*cy,0, 0,0,-dz,1])}
+function v3shader(gl,type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+function v3build(lm,tex){
+ const cvs=$('v3cv'),gl=cvs.getContext('webgl',{antialias:true,preserveDrawingBuffer:true})||cvs.getContext('experimental-webgl');
+ if(!gl)throw new Error('nogl');
+ const T=landmarkerMod.FaceLandmarker.FACE_LANDMARKS_TESSELATION,tri=[];
+ for(let i=0;i+2<T.length;i+=3)tri.push(T[i].start,T[i+1].start,T[i+2].start);
+ // 補上眼睛：網格本身眼睛是空的，用眼眶一圈加上黑眼球中心點補成扇形
+ const EYEC=[[33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246],[263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466]];
+ for(const ring of EYEC){const mx=ring.reduce((t,i)=>t+lm[i].x,0)/ring.length,my=ring.reduce((t,i)=>t+lm[i].y,0)/ring.length;
+  const ctr=[468,473].reduce((best,i)=>lm[i]&&Math.hypot(lm[i].x-mx,lm[i].y-my)<Math.hypot(lm[best].x-mx,lm[best].y-my)?i:best,lm[468]?468:ring[0]);
+  for(let k=0;k<ring.length;k++)tri.push(ring[k],ring[(k+1)%ring.length],ctr)}
+ const W=tex.width,H=tex.height,N=Math.min(lm.length,478),P=[];
+ for(let i=0;i<N;i++){const p=lm[i];P.push([p.x*W,-p.y*H,-p.z*W])}
+ let xs=P.map(p=>p[0]),cx=P.reduce((s,p)=>s+p[0],0)/N,cy=P.reduce((s,p)=>s+p[1],0)/N,cz=P.reduce((s,p)=>s+p[2],0)/N,fw=Math.max(...xs)-Math.min(...xs);
+ const pos=new Float32Array(N*3),uv=new Float32Array(N*2),nor=new Float32Array(N*3);
+ for(let i=0;i<N;i++){pos[i*3]=(P[i][0]-cx)/fw;pos[i*3+1]=(P[i][1]-cy)/fw;pos[i*3+2]=(P[i][2]-cz)/fw;uv[i*2]=lm[i].x;uv[i*2+1]=lm[i].y}
+ for(let k=0;k<tri.length;k+=3){const [a,b,c]=[tri[k],tri[k+1],tri[k+2]];if(c>=N||a>=N||b>=N)continue;
+  const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-pos[a*3+2],vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-pos[a*3+2];
+  let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+  for(const v of [a,b,c]){nor[v*3]+=nx;nor[v*3+1]+=ny;nor[v*3+2]+=nz}}
+ const vs=`attribute vec3 p;attribute vec2 t;attribute vec3 n;uniform mat4 M,Pm;varying vec2 u;varying float s;
+ void main(){u=t;vec3 nn=normalize((M*vec4(n,0.)).xyz);s=.8+.2*max(0.,nn.z);gl_Position=Pm*M*vec4(p,1.);}`;
+ const fs=`precision mediump float;uniform sampler2D tx;varying vec2 u;varying float s;void main(){vec4 c=texture2D(tx,u);gl_FragColor=vec4(c.rgb*s,1.);}`;
+ const pr=gl.createProgram();gl.attachShader(pr,v3shader(gl,gl.VERTEX_SHADER,vs));gl.attachShader(pr,v3shader(gl,gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+ const buf=(data,name,size)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0)};
+ buf(pos,'p',3);buf(uv,'t',2);buf(nor,'n',3);
+ const idx=tri.filter((_,k)=>{const b=k-k%3;return tri[b]<N&&tri[b+1]<N&&tri[b+2]<N});
+ const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+ const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tex);
+ for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+ gl.enable(gl.DEPTH_TEST);
+ v3.gl=gl;v3.pr=pr;v3.n=idx.length;v3.hgt=(Math.max(...P.map(p=>p[1]))-Math.min(...P.map(p=>p[1])))/fw;
+}
+function v3draw(){const gl=v3.gl;if(!gl)return;const c=$('v3cv');gl.viewport(0,0,c.width,c.height);gl.clearColor(.93,.91,.9,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const fov=24*Math.PI/180,dz=(v3.hgt*.62)/Math.tan(fov/2)+.3;
+ gl.uniformMatrix4fv(gl.getUniformLocation(v3.pr,'M'),false,m4rot(v3.yaw,v3.pitch,dz));
+ gl.uniformMatrix4fv(gl.getUniformLocation(v3.pr,'Pm'),false,m4persp(fov,c.width/c.height,.1,20));
+ gl.drawElements(gl.TRIANGLES,v3.n,gl.UNSIGNED_SHORT,0);
+ $('v3ang').textContent=`左右 ${Math.round(v3.yaw*180/Math.PI)}°・上下 ${Math.round(-v3.pitch*180/Math.PI)}°`;}
+function v3loop(ts){if(!v3.auto||$('v3d').hidden)return;if(!v3.t0)v3.t0=ts;v3.yaw=Math.sin((ts-v3.t0)/1400)*30*Math.PI/180;v3.pitch=Math.sin((ts-v3.t0)/2300)*6*Math.PI/180;v3draw();v3.raf=requestAnimationFrame(v3loop)}
+function v3setAuto(on){v3.auto=on;$('v3auto').setAttribute('aria-pressed',String(on));cancelAnimationFrame(v3.raf);if(on){v3.t0=0;v3.raf=requestAnimationFrame(v3loop)}}
+async function open3d(){
+ if(!img||!LM||!G){say('請先拍照、選照片或用示範臉');return}
+ const keep=[S.guide,S.compare,S.showGl];S.guide=false;S.compare=false;S.showGl=false;draw(); // 眼鏡畫在臉上轉起來會變形，3D 先不顯示
+ const k=Math.min(1,2048/Math.max(cv.width,cv.height)),tex=document.createElement('canvas');tex.width=Math.round(cv.width*k);tex.height=Math.round(cv.height*k);tex.getContext('2d').drawImage(cv,0,0,tex.width,tex.height);
+ [S.guide,S.compare,S.showGl]=keep;draw();
+ say('建立 3D 臉中…');
+ let lm=null;try{const r=(await getLandmarker()).detect(tex);lm=r.faceLandmarks&&r.faceLandmarks[0]}catch(e){console.error(e)}
+ say('');
+ if(!lm){say(LM.src==='demo'&&LM.kind!=='photo'?'程式畫的示範臉抓不到立體特徵點，請改用真人示範臉或照片再看 3D':'這張照片抓不到立體特徵點，請用清楚的正臉照');return}
+ $('v3d').hidden=false;const c=$('v3cv'),cw=Math.min(window.innerWidth-32,560),dpr=Math.min(2,window.devicePixelRatio||1);
+ c.style.width=cw+'px';c.style.height=Math.round(cw*1.2)+'px';c.width=Math.round(cw*dpr);c.height=Math.round(cw*1.2*dpr);
+ try{v3build(lm,tex)}catch(e){console.error(e);$('v3d').hidden=true;say('這台裝置不支援 3D 顯示');return}
+ v3.yaw=0;v3.pitch=0;v3draw();v3setAuto(true);
+}
+$('b3d').onclick=open3d;
+$('v3close').onclick=()=>{v3setAuto(false);$('v3d').hidden=true;const gl=v3.gl;if(gl&&gl.getExtension('WEBGL_lose_context'))gl.getExtension('WEBGL_lose_context').loseContext();v3.gl=null};
+$('v3auto').onclick=()=>v3setAuto(!v3.auto);
+$('v3reset').onclick=()=>{v3setAuto(false);v3.yaw=0;v3.pitch=0;v3draw()};
+for(const [id,deg] of [['v3l',-30],['v3r',30]])$(id).onclick=()=>{v3setAuto(false);v3.yaw=deg*Math.PI/180;v3.pitch=0;v3draw()};
+{const c=$('v3cv');let d=null;
+ c.addEventListener('pointerdown',e=>{v3setAuto(false);d={x:e.clientX,y:e.clientY,yaw:v3.yaw,pitch:v3.pitch};c.setPointerCapture(e.pointerId);e.preventDefault()});
+ c.addEventListener('pointermove',e=>{if(!d)return;const lim=(v,m)=>Math.max(-m,Math.min(m,v));
+  v3.yaw=lim(d.yaw+(e.clientX-d.x)*.006,40*Math.PI/180);v3.pitch=lim(d.pitch+(e.clientY-d.y)*.004,20*Math.PI/180);v3draw()});
+ c.addEventListener('pointerup',()=>{d=null});c.addEventListener('pointercancel',()=>{d=null});}
 
 function sampleSkin(L){
  const x=img.getContext('2d'),r=Math.max(3,Math.round(G.irisD*.35));let R=0,Gr=0,B=0,n=0;
