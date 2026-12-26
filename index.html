@@ -86,6 +86,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 h2{font-size:20px;margin:0 0 10px;line-height:1.25}
 h3{font-size:16px;margin:14px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.fin{background:#3a2319!important;border-color:#3a2319!important}
 .srcbtn.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 .selgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px}
 .selgrid label{display:block;font-size:14px;font-weight:600;min-width:0}
@@ -130,9 +131,20 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 .dkrow{align-items:center}.faces{display:flex;gap:8px;flex-wrap:wrap}.faces figure{margin:0;width:86px;text-align:center;font-size:12px;line-height:1.4;cursor:pointer}.faces img{width:86px;height:106px;object-fit:cover;border-radius:8px;border:2px solid var(--line);display:block}.faces figure.on img{border-color:var(--acc)}.faces figure button{width:auto;min-height:32px;padding:2px 8px;font-size:12px;margin-top:2px}
 footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dimt{border-collapse:collapse;width:100%;margin-top:4px;font-size:13px}.dimt th,.dimt td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left;font-weight:400}.dimt tr:first-child th{font-weight:700}.dimt td{font-variant-numeric:tabular-nums}
+.carebox{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px}.carebox summary{font-weight:700;cursor:pointer}.carebox label{display:block;margin-top:8px}.carebox input,.carebox textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:2px}
+body.signing>*:not(#signPage){display:none!important}
+#signPage{max-width:720px;margin:0 auto;padding:16px 16px 60px}#signPage h1{font-size:24px;margin:8px 0}#signPage h2{font-size:19px;margin:20px 0 6px}#signPage h3{font-size:16px;margin:0 0 6px;color:#7a3a55}
+#signPage .sbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fff}#signPage .sbox.hi{background:#fde8ec;border-color:#e7a3b3}#signPage .sbox.hi h3{color:#c0284a}
+#signPage .sbox p{margin:4px 0;line-height:1.55}#signPage .ck{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-weight:700}#signPage .ck input{width:22px;height:22px;flex:none;margin-top:1px}
+#signPage input#sgName{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:4px}
+#signPage .sgtime input{width:3.2em;font:inherit;font-size:18px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;text-align:center}
+#sgPad{display:block;border:2px dashed #cdb9ad;border-radius:12px;background:#fff;touch-action:none}
+.imgview{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}.imgview img{max-width:100%;max-height:85vh}
 </style>
 </head>
 <body>
+<div id="signPage" hidden></div>
 <header><div class="in">
 <h1>眉形推薦助手</h1>
 <div class="hdrow"><button id="qrBtn">讓客人掃 QR code 用自己的手機</button></div>
@@ -179,7 +191,12 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <button id="bErase" aria-pressed="true">淡化原眉</button>
     <button id="bCompare" aria-pressed="false">看原圖</button>
     <button id="bGl" aria-pressed="true">顯示眼鏡</button>
+    <button id="bTrim" aria-pressed="false">修眉範圍</button>
+    <button id="bDims" aria-pressed="false">尺寸標註</button>
+    <label class="small" style="display:inline-flex;gap:4px;align-items:center">恢復期<select id="heal" style="font:inherit;font-size:16px"><option value="">不模擬</option><option value="d0">剛紋完</option><option value="d7">約第 7 天</option><option value="m1">約 1 個月後</option></select></label>
   </div>
+  <div id="dimsBox" class="tipbox" hidden><div id="dimsList" class="small"></div><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">校正：兩眼內眼角實際距離<input type="number" id="calib" inputmode="decimal" step="0.5" min="20" max="50" placeholder="例如 32" style="width:6em;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)">mm（用尺量了再填，不填就用黑眼球估算）</label></div>
+  <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：新眉形外、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
   <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。<b>站遠約一公尺、放大 2 倍拍，光線別太黃或太暗，臉型和膚色會判得比較準。</b></p>
 </div>
 
@@ -239,30 +256,57 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
 <section>
   <h2>4. 微調試戴</h2>
   <div class="selgrid"><label>眉形<div class="chips" id="cShape"></div></label><label>技法效果<div class="chips" id="cTech"></div></label></div>
-  <label class="sl">粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
-  <label class="sl">眉峰高低<input type="range" id="rArch" min="-1" max="1" step="0.05"><output id="oArch"></output></label>
+  <label class="sl">眉頭粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
+  <p class="small" id="thAuto" style="margin:-4px 0 6px"></p>
+  <label class="sl">眉峰高度<input type="range" id="rArch" min="-1" max="1" step="0.05"><output id="oArch"></output></label>
   <label class="sl">眉尾長度<input type="range" id="rLen" min="-1" max="1" step="0.05"><output id="oLen"></output></label>
+  <p class="small" id="cmpOrig" style="margin:-4px 0 6px;color:#7a3a55"></p>
   <label class="sl">濃淡<input type="range" id="rOp" min="0.3" max="1" step="0.05"><output id="oOp"></output></label>
   <h3>色料</h3>
   <div class="sw" id="sw"></div>
-  <div class="row" style="margin-top:12px"><button class="pri" id="addLook">＋ 加入比較</button><span class="small" id="lookMsg"></span></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="addLook">＋ 加入比較（新增一張）</button><span class="small" id="lookMsg"></span></div>
 </section>
 
 <section>
   <h2>收藏比較：讓客人選</h2>
-  <p class="small">客人喜歡的每一款都按「加入比較」存一張預覽圖（含粗細、顏色、技法、眼鏡）。點圖片可以套回那一款再調整，最後按「選這款」。圖只存在這支手機。</p>
+  <p class="small">客人喜歡的每一款都按「加入比較」新增一張預覽圖（含粗細、眉峰、眉尾、濃淡、顏色、技法、眼鏡）。點圖片可以套回那一款再調整，調好後按那張的「用目前設定更新」就會換成新的，不會多一張。「存成一張比較圖」只是把所有收藏拼成一張圖，不會新增收藏。圖只存在這支手機。</p>
   <div class="looks" id="looks"></div>
   <div class="row" style="margin-top:10px"><button class="pri" id="lookLine">分享給客人（LINE）</button><button id="lookSheet">存成一張比較圖</button></div>
   <p class="small">按「分享給客人」會跳出手機的分享選單，選 LINE 再選客人。比較圖和每一款的說明會一起送出。</p>
 </section>
 
 <section>
+  <details class="carebox"><summary>補色和修改說明（紋眉師自己填，存在這支手機，下次自動帶入）</summary>
+   <label class="small">補色時間<input id="careWhen" placeholder="例如：4～6 週後"></label>
+   <label class="small">補色費用<input id="careFee" placeholder="例如：第一次補色免費，之後另收 ___ 元"></label>
+   <label class="small">補色時可以調整<textarea id="careAdj" rows="2" placeholder="例如：顏色深淺、局部粗細、眉尾長度"></textarea></label>
+   <label class="small">注意事項<textarea id="careNote" rows="3" placeholder="例如：術後 7 天保持乾燥、結痂讓它自然脫落"></textarea></label>
+   <p class="small">灰色字只是範例，沒填的項目不會出現在最終確認裡。要附給客人，請勾下面的「附上補色和修改說明」。</p>
+  </details>
   <h2>5. 諮詢摘要</h2>
   <pre id="sum"></pre>
-  <div class="row"><button id="copy">複製摘要</button><button id="shot">存試戴圖</button><span class="small" id="copied"></span></div>
+  <div class="row"><button class="pri" id="sendClient">傳方案給客人選（尚未決定）</button><button class="pri fin" id="sendFinal">確定這款，傳最終確認</button><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalTrim">附上修眉範圍</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalDims">附上尺寸標註</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalHeal">附上恢復期模擬</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="finalCare">附上補色和修改說明</label><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="attachPre" checked>傳方案和最終確認時附上紋眉前注意事項</label><button id="copy">複製摘要</button><button id="shot">存試戴圖</button><span class="small" id="copied"></span></div>
+  <p class="small">兩個按鈕都會打開手機的分享選單，選 LINE 再選客人。「傳方案」：還在挑的時候用，附 A、B、C 編號的比較圖，客人回代號就好。「確定這款」：用目前畫面上的這一款，做一張蓋「已確認」章的大圖和完整參數。要確定收藏裡的某一款，先點那張圖套回，再按「確定這款」。</p>
   <div class="row"><button class="pri" id="save">儲存這次諮詢</button></div>
   <p class="small">紀錄只存在這支手機的瀏覽器裡，不會上傳。清除瀏覽器資料或刪除 App 時會一起消失。</p>
 </section>
+<section id="docsSec">
+  <h2>6. 紋眉前後說明和同意書</h2>
+  <p class="small">三份書面資料都可以自己改，改過的內容存在這支手機，下次自動帶入。預設文字是一般常見說法，僅供參考，非醫療建議。分享時會做成一張圖，文字也會一起附上。</p>
+  <details class="carebox"><summary>紋眉前注意事項</summary><textarea id="docPre" rows="12"></textarea><div class="row"><button class="pri" id="sendPre">傳紋眉前注意事項</button><button id="resetPre">恢復預設文字</button></div></details>
+  <details class="carebox"><summary>紋眉後照護</summary><textarea id="docPost" rows="12"></textarea><div class="row"><button class="pri" id="sendPost">傳術後照護給客人</button><button id="resetPost">恢復預設文字</button></div></details>
+  <details class="carebox"><summary>同意書（範本）</summary><p class="small">會帶入客人姓名、日期和選定的眉形（有按「確定這款」就用確認的那款）。勾選和簽名由客人自己做，App 不會代簽。範本僅供參考，請依店家做法與當地規定修改。</p><textarea id="docConsent" rows="8"></textarea><div class="row"><button class="pri" id="sendConsent">傳同意書給客人</button><button id="shotConsent">存同意書圖</button><button id="resetConsent">恢復預設文字</button></div></details>
+  <div class="carebox"><b>讓客人在自己手機上簽</b>
+   <p class="small">按下面的按鈕，會把紋眉前注意事項、同意書和選定眉形做成一個連結，用 LINE 傳給客人。客人點開後逐條勾選、用手指簽名，再按「完成並回傳」把簽好的圖傳回 LINE 給你。簽名由客人本人完成。</p>
+   <div class="row"><button class="pri" id="sendSign">傳簽署連結給客人</button></div>
+   <label class="small">收到客人回傳的簽署圖，可以存進這次諮詢紀錄：<input type="file" id="signFile" accept="image/*"></label>
+   <label class="small">對應哪一次的試戴：<select id="signSnap" style="font:inherit;font-size:16px;max-width:100%"></select></label>
+   <img id="signThumb" hidden alt="簽署圖" style="max-width:220px;margin-top:6px;border:1px solid var(--line);border-radius:8px">
+   <div class="row"><button id="sendFull" hidden>傳完整版給客人</button></div>
+  </div>
+  <p class="small" id="docMsg"></p>
+</section>
+
 
 <section>
   <h2>6. 諮詢紀錄</h2>
@@ -2680,7 +2724,7 @@ const COLORS=[
 const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
 
 // ---------- 狀態 ----------
-let S={face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,demoKind:'draw',facePick:null};
+let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,heal:'',calib:'',demoKind:'draw',facePick:null};
 let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null,srcKind=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -2724,7 +2768,101 @@ chips('qShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.u
 $('recs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.k;S.userShape=true;update()};
 for(const [id,key] of [['rTh','th'],['rArch','arch'],['rLen','len'],['rOp','op']])$(id).oninput=e=>{S[key]=+e.target.value;update()};
 const tog=(id,key)=>{$(id).onclick=()=>{S[key]=!S[key];update()}};
-tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');tog('bCompare','compare');
+const DOC_DEF={
+pre:`■ 紋眉後會有的正常變化（請先了解）
+・紋眉不是永久不變：顏色會隨時間慢慢變淡，一般約 1～3 年，因人而異
+・通常需要補色：第一次補色多在 1～2 個月內，之後依褪色情況再補
+・恢復期會先深後淡：剛紋完比較深，約 7～14 天結痂脫落後會變淡，可能深淺不均
+・可能偏色：時間久了可能偏灰、偏藍或偏紅，可以用補色調整
+・每個人膚質吸色不同：油性肌、毛孔粗或膚質較薄的人，顏色可能比較淡或比較暈
+・試戴和模擬圖是電腦模擬，實際效果不一定完全一樣
+・日曬、去角質、果酸和 A 酸等保養品，會讓顏色褪得比較快
+■ 這些情況請先告訴紋眉師，或先問醫師
+・懷孕或哺乳中
+・正在吃抗凝血藥、阿斯匹靈，或容易瘀青、流血不容易止
+・蟹足腫（疤痕容易隆起）體質
+・眉毛附近有傷口、濕疹、發炎的痘痘或其他皮膚病
+・最近 2～4 週內打過肉毒、玻尿酸，或做過雷射、果酸等醫美療程
+・對色料、麻藥、金屬或保養品過敏
+・糖尿病、免疫疾病、正在做化療，或有其他慢性病
+■ 紋眉前幾天
+・前 1 天不要喝酒，當天少喝咖啡和濃茶
+・前 3～7 天不要去角質，暫停果酸、A 酸等刺激性保養品
+・前 1 週避免曬傷
+・當天不用畫眉，可以帶一張平常畫眉的照片給紋眉師參考
+■ 可能出現的反應和風險
+・當天到 3 天內紅、腫、輕微刺痛，通常會慢慢消退
+・結痂脫落後顏色變淡、深淺不均，多半要靠補色調整
+・時間久了可能褪色或偏色，例如偏灰、偏紅
+・少數人會過敏或感染
+・效果會因膚質、體質和照顧方式而不同`,
+post:`■ 當天
+・可能紅腫、輕微滲出組織液，用乾淨棉棒輕輕按掉就好
+・依紋眉師的指示擦修護產品，薄薄一層
+■ 第 1～3 天
+・保持乾燥，洗臉時避開眉毛，洗澡避免熱水和蒸氣直接碰到
+・眉毛上不要化妝，也不要擦一般保養品
+■ 第 7～14 天（結痂、脫屑）
+・會有點癢，痂皮讓它自然脫落，不要摳、不要搓
+・顏色看起來變淡或不均勻是正常的
+■ 約 1 個月
+・顏色大致穩定，依約回來檢查和補色
+■ 恢復期間避免
+・游泳、三溫暖、泡溫泉、大量流汗的運動
+・曝曬太陽，外出戴帽子或撐傘
+・去角質、果酸、A 酸等刺激性保養品
+■ 出現這些狀況請聯絡紋眉師，嚴重時請就醫
+・化膿、有黃綠色分泌物
+・發燒
+・紅腫疼痛越來越嚴重，或超過 3 天沒有改善
+・起水泡、大範圍發癢或起疹子`,
+consent:`□ 我已閱讀並了解「紋眉前注意事項」，也已如實告知自己的健康狀況和過敏史
+□ 我了解紋眉後可能出現紅腫、掉色不均、變色、過敏或感染等情況
+□ 我了解恢復期的顏色變化，最終效果會因膚質和照顧方式而不同
+□ 我已了解紋眉後顏色會變淡、可能需要補色，效果因人而異，和模擬圖可能不同
+□ 我已看過並同意上面選定的眉形和顏色
+□ 我會依照「紋眉後照護」照顧，有異常會主動聯絡紋眉師
+□ 我同意紋眉師拍照記錄效果（不同意請在這一項打叉）`};
+const DOC_T={pre:'紋眉前注意事項',post:'紋眉後照護',consent:'紋眉同意書（範本）'};
+const DOC_K='brow-docs';
+function docText(k){try{const v=JSON.parse(localStorage.getItem(DOC_K)||'{}');if(typeof v[k]==='string'&&v[k].trim())return v[k]}catch(e){}return DOC_DEF[k]}
+function docSave(k,t){let v={};try{v=JSON.parse(localStorage.getItem(DOC_K)||'{}')}catch(e){}if(t===null)delete v[k];else v[k]=t;try{localStorage.setItem(DOC_K,JSON.stringify(v))}catch(e){}}
+function wrapW(x,t,maxW){const out=[];let ln='';for(const ch of t){if(x.measureText(ln+ch).width>maxW&&ln){out.push(ln);ln=ch.trim()?ch:''}else ln+=ch}out.push(ln);return out}
+function docCard(k){ // 書面說明做成一張圖（和最終確認圖同樣的風格）
+ const W=900,body=docText(k).split('\n'),meas=document.createElement('canvas').getContext('2d'),rows=[];
+ const fsB='23px "Noto Sans TC",sans-serif',fsH='700 26px "Noto Sans TC",sans-serif';
+ if(k==='consent'){const who=$('who').value.trim(),date=$('appt').value||new Date().toLocaleDateString('zh-TW'),st=S.final?S.final.set:null,lb=lookLabel({set:st||Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]]))});
+  rows.push(['f',`客人姓名：${who||'＿＿＿＿＿＿＿＿'}`],['f',`日期：${date}`],['f',`選定眉形：${lb.name}`]);meas.font=fsB;for(const t of wrapW(meas,lb.line,W-120))rows.push(['s',t]);rows.push(['gap','']);}
+ let hi=false;for(const ln of body){const h=ln.startsWith('■');if(h)hi=/請先了解|請先看/.test(ln);meas.font=h?fsH:fsB;const t=h?ln.slice(1).trim():ln;if(!t.trim()){rows.push(['gap',''] );continue}
+  const ws=wrapW(meas,t,W-110);ws.forEach((q,i)=>rows.push([h?'h':(i&&/^[・□]/.test(ln)?'c':'b'),q,hi]))}
+ if(k==='consent')rows.push(['gap',''],['sig','客人簽名：＿＿＿＿＿＿＿＿＿＿'],['sig','簽署時間：中華民國＿＿＿年＿＿月＿＿日＿＿時＿＿分'],['sig','紋眉師：＿＿＿＿＿＿＿＿＿＿']);
+ const top=140,lh={h:52,b:36,c:36,f:40,s:32,gap:18,sig:64},H=top+40+rows.reduce((a,r)=>a+lh[r[0]],0)+110,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fffaf6';x.fillRect(0,0,W,H);x.fillStyle='#3a2319';x.fillRect(0,0,W,top);x.fillStyle='#fff';x.font='900 48px "Noto Sans TC",sans-serif';x.fillText(DOC_T[k],36,76);
+ x.font='22px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText(k==='consent'?'請客人自己勾選並簽名':'眉形推薦助手・一般參考，非醫療建議',38,116);
+ let y=top+40;for(const [t,s2,hi] of rows){const h=lh[t];
+  if(hi&&t!=='gap'){x.fillStyle='#fde8ec';x.fillRect(20,y,W-40,h);x.fillStyle='#c0284a';x.fillRect(20,y,6,h)} // 醒目底色
+  if(t==='h'){y+=h;x.fillStyle=hi?'#c0284a':'#7a3a55';x.font=fsH;x.fillText(s2,36,y-12);continue}
+  y+=h;if(t==='gap')continue;x.fillStyle=t==='f'?'#2a1c15':t==='s'?'#6f5d53':'#3a2a22';x.font=t==='f'?'700 25px "Noto Sans TC",sans-serif':t==='s'?'19px "Noto Sans TC",sans-serif':t==='sig'?'25px "Noto Sans TC",sans-serif':fsB;
+  x.fillText(s2,t==='c'?66:36,y-10)}
+ x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';
+ x.fillText(k==='consent'?'範本僅供參考，請依店家做法與當地規定修改。':'一般參考，非醫療建議。有疑問請詢問紋眉師或醫師。',36,H-50);
+ if(k==='consent')x.fillText('App 不會代替客人勾選或簽名。',36,H-22);return c}
+function docShareText(k){const who=$('who').value.trim();
+ if(k==='consent'){const st=S.final?S.final.set:null,lb=lookLabel({set:st||Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]]))});
+  return `【${DOC_T.consent}】\n${who?who+' 您好，':''}這是紋眉同意書，請先看過，到店時再勾選並簽名（也可以在圖片上勾選簽名後回傳）。\n選定眉形：${lb.name}（${lb.line}）\n\n${docText('consent')}\n\n範本僅供參考，請依店家做法與當地規定修改。`}
+ return `【${DOC_T[k]}】\n${who?who+' 您好，':''}${k==='pre'?'紋眉前請先看一下這些注意事項：':'紋眉後請照這樣照顧：'}\n\n${docText(k).replace(/^■\s*/gm,'【').replace(/^(【[^\n]*)$/gm,'$1】')}\n\n一般參考，非醫療建議。有疑問請詢問紋眉師或醫師。`}
+const CARE_K='brow-care',CARE_F=[['careWhen','補色時間'],['careFee','補色費用'],['careAdj','補色時可以調整'],['careNote','注意事項']];
+try{const v=JSON.parse(localStorage.getItem(CARE_K)||'{}');CARE_F.forEach(([id])=>{if(v[id])$(id).value=v[id]})}catch(e){}
+CARE_F.forEach(([id])=>{$(id).oninput=()=>{const v={};CARE_F.forEach(([k])=>v[k]=$(k).value);try{localStorage.setItem(CARE_K,JSON.stringify(v))}catch(e){}}});
+const careLines=()=>CARE_F.map(([id,t])=>[t,$(id).value.trim()]).filter(r=>r[1]);
+for(const [k,id] of [['pre','docPre'],['post','docPost'],['consent','docConsent']]){
+ $(id).value=docText(k);$(id).oninput=()=>docSave(k,$(id).value);
+ $('reset'+id.slice(3)).onclick=()=>{docSave(k,null);$(id).value=DOC_DEF[k]}}
+const sendDoc=k=>shareOut('doc'+k,async()=>toFile(docCard(k),DOC_T[k]),docShareText(k));
+$('sendPre').onclick=()=>sendDoc('pre');$('sendPost').onclick=()=>sendDoc('post');$('sendConsent').onclick=()=>sendDoc('consent');
+$('shotConsent').onclick=()=>shareCanvas(docCard('consent'),'紋眉同意書');
+const preAppend=()=>$('attachPre').checked?'\n\n'+docShareText('pre').replace(/^【紋眉前注意事項】\n[^\n]*\n/,'【紋眉前注意事項】\n'):'';
+tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');tog('bCompare','compare');tog('bTrim','trim');tog('bDims','dims');$('heal').onchange=e=>{S.heal=e.target.value;update()};$('calib').oninput=e=>{S.calib=e.target.value;update()};
 $('copy').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copied').textContent='已複製'},()=>{$('copied').textContent='無法自動複製，請長按上方文字選取'})};
 
 // ---------- 幾何 ----------
@@ -2738,7 +2876,7 @@ function buildGeom(L){
  const toF=p=>({x:dot(sub(p,O),u),y:dot(sub(p,O),v)}),fromF=q=>add(O,add(mul(u,q.x),mul(v,q.y)));
  const irisD=(L.eA.irisR+L.eB.irisR);
  const side=(E,sgn)=>{const f=p=>{const q=toF(p);return{x:q.x*sgn,y:q.y}};
-  return{sgn,in:f(E.in),out:f(E.out),iris:f(E.iris),irisR:E.irisR,ala:f(E.ala),up:E.up.map(f),lo:E.lo.map(f),
+  return{sgn,in:f(E.in),out:f(E.out),iris:f(E.iris),irisR:E.irisR,ala:f(E.ala),oT:E.oT?f(E.oT):null,up:E.up.map(f),lo:E.lo.map(f),
    back:q=>fromF({x:q.x*sgn,y:q.y})}};
  const sides=[side(L.eA,-1),side(L.eB,1)];
  const H=dist(L.top,L.chin),W=dist(L.cheekA,L.cheekB),J=dist(L.jawA,L.jawB),F=dist(L.foreA,L.foreB);
@@ -2763,9 +2901,9 @@ function lineAtY(a,b,y){return a.x+(b.x-a.x)*(y-a.y)/((b.y-a.y)||1e-6)}
 // 計算一側的新眉形外框（鏡像座標）
 function browShape(sd,g,sh){
  const D=g.irisD,eyeW=dist(sd.in,sd.out);
- const thPx=(S.th||6.5)*g.mm*sh.th;
+ const pxmm=pxPerMm(g); // 和尺寸標註同一個比例尺（含內眼角校正）
  const baseY=sd.lo[0].y;
- const hc={x:sd.in.x-eyeW*.04,y:baseY-thPx/2};
+ const hc={x:sd.in.x-eyeW*.04,y:baseY-(S.th||6.5)*pxmm*sh.th/2};
  const fw2=FACE_TWEAK[S.face]||{};
  const arch=(sh.arch+(fw2.arch||0)+S.arch*.3)*D;
  const py=hc.y-arch;
@@ -2773,7 +2911,7 @@ function browShape(sd,g,sh){
  let px=lineAtY(sd.ala,irisOuter,py);
  const ty=hc.y-(sh.tail+(fw2.tail||0)+S.arch*.08)*D;
  let tx=lineAtY(sd.ala,sd.out,ty);
- tx=hc.x+(tx-hc.x)*(1+S.len*.12+(sh.len||0)+(fw2.len||0));
+ tx=hc.x+(tx-hc.x)*(1+S.len*.24+(sh.len||0)+(fw2.len||0)); // 眉尾長度：±1 約差四分之一
  if(sh.peakT)px=hc.x+(tx-hc.x)*sh.peakT;
  const P=[hc,{x:px,y:py},{x:tx,y:ty}];
  // Catmull-Rom 與折線混合
@@ -2790,6 +2928,7 @@ function browShape(sd,g,sh){
   pts.push(lerp(lin,cr,sh.curve));
  }
  const pk=(px-hc.x)/(tx-hc.x),up=[],lo=[],ws=[],ns=[];
+ const tH=3/N,headF=(1-.08*Math.min(1,tH/pk))*(.6+.4*Math.min(1,tH/.07)),thPx=(S.th||6.5)*pxmm/headF; // 讓眉頭（標註量的位置）剛好等於滑桿的 mm
  for(let i=0;i<=N;i++){
   const t=i/N,p=pts[i],q=pts[Math.min(N,i+1)],r=pts[Math.max(0,i-1)];
   let d=sub(q,r);d=mul(d,1/(len(d)||1));const n={x:-d.y,y:d.x};
@@ -3340,6 +3479,147 @@ function techAdvice(){
 }
 
 // ---------- 繪圖 ----------
+// 修眉範圍：照片裡的原生眉毛和新眉形比對。紅＝新眉形外、要修掉的原眉；綠＝新眉形內、保留的原眉；橘＝新眉形裡沒有原眉、要補紋的地方
+function browThresh(px,inMask){ // 原眉深色門檻：膚色用中位數，眉色用遮罩內最深的 5%，取中間偏膚色的位置
+ const sk=[],br=[];for(let i=0;i<px.length;i+=4){const L=.299*px[i]+.587*px[i+1]+.114*px[i+2];(inMask(i)?br:sk).push(L)}
+ if(!sk.length||!br.length)return{skin:200,th:0,ok:false};sk.sort((a,b)=>a-b);br.sort((a,b)=>a-b);
+ const skin=sk[sk.length>>1],dark=br[Math.floor(br.length*.05)];return{skin,th:skin-(skin-dark)*.45,ok:skin-dark>=18}}
+function trimSide(sd,b,back,D){
+ const nw=browPoly(b,back,0),L=LM,E=sd.sgn<0?L.eA:L.eB;
+ if(!E||!E.up||!E.lo)return;
+ // 原眉範圍：用眉毛特徵點，再往外擴一點，免得漏掉眉尾和雜毛
+ const ou=E.up,ol=E.lo,cx=(ou.concat(ol).reduce((s,p)=>s+p.x,0))/(ou.length+ol.length),cy=(ou.concat(ol).reduce((s,p)=>s+p.y,0))/(ou.length+ol.length);
+ const grow=p=>({x:cx+(p.x-cx)*1.12,y:cy+(p.y-cy)*1.6});
+ const og={up:ou.map(grow),lo:ol.map(grow)};
+ const all=nw.up.concat(nw.lo,og.up,og.lo),pad=D*.3;
+ const x0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.x))-pad)),y0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.y))-pad));
+ const x1=Math.min(img.width,Math.ceil(Math.max(...all.map(p=>p.x))+pad)),y1=Math.min(img.height,Math.ceil(Math.max(...all.map(p=>p.y))+pad));
+ const bw=x1-x0,bh=y1-y0;if(bw<4||bh<4)return;
+ const sc=Math.min(1,360/bw),w=Math.max(4,Math.round(bw*sc)),h=Math.max(4,Math.round(bh*sc));
+ const mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);return{c,x}};
+ const P=mk();P.x.drawImage(img,0,0);const px=P.x.getImageData(0,0,w,h).data;
+ const N=mk();polyPath(N.x,nw.up,nw.lo);N.x.fillStyle='#000';N.x.fill();const nm=N.x.getImageData(0,0,w,h).data;
+ const O=mk();polyPath(O.x,og.up,og.lo);O.x.fillStyle='#000';O.x.fill();const om=O.x.getImageData(0,0,w,h).data;
+ // 膚色亮度：原眉和新眉以外的地方
+ const lum=i=>.299*px[i]+.587*px[i+1]+.114*px[i+2];
+ const bt=browThresh(px,i=>om[i+3]>127||nm[i+3]>127),th=bt.ok?bt.th:0;
+ const out=P.x.createImageData(w,h),o=out.data;
+ for(let i=0;i<px.length;i+=4){const inN=nm[i+3]>127,brow=om[i+3]>127&&lum(i)<th;
+  if(brow&&!inN){o[i]=225;o[i+1]=35;o[i+2]=60;o[i+3]=175}
+  else if(brow&&inN){o[i]=40;o[i+1]=170;o[i+2]=95;o[i+3]=120}
+  else if(inN){o[i]=240;o[i+1]=150;o[i+2]=30;o[i+3]=105}}
+ P.x.setTransform(1,0,0,1,0,0);P.x.putImageData(out,0,0);
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(P.c,x0,y0,bw,bh);
+ // 新眉形外框
+ ctx.setLineDash([D*.18,D*.12]);ctx.lineWidth=Math.max(1.5,D*.035);ctx.strokeStyle='rgba(255,255,255,.95)';polyPath(ctx,nw.up,nw.lo);ctx.stroke();
+ ctx.setLineDash([]);ctx.lineWidth=Math.max(1,D*.015);ctx.strokeStyle='rgba(40,20,10,.7)';ctx.stroke();ctx.restore();
+ for(const t of [P,N,O]){t.c.width=t.c.height=0}
+}
+// 尺寸標註：用黑眼球直徑約 11.7 mm 換算；有輸入兩眼內眼角實際距離就用它校正
+function calK(){const cal=+S.calib;if(cal>10&&cal<60&&LM&&LM.eA&&LM.eB&&G){const est=dist(LM.eA.in,LM.eB.in)/G.mm;if(est>0)return cal/est}return 1}
+function pxPerMm(g){return (g||G).mm/calK()} // 每 mm 幾個像素：黑眼球 11.7 mm，有填內眼角實測距離就校正
+function dimScale(){const pxmm=pxPerMm(),cal=+S.calib;return{mm:px=>px/pxmm,cal:cal>10&&cal<60&&calK()!==1}}
+function withSet(st,fn){const ks=['shape','th','arch','len'],old=ks.map(k=>S[k]);if(st)ks.forEach(k=>{if(st[k]!=null)S[k]=k==='shape'?st[k]:+st[k]});try{return fn()}finally{ks.forEach((k,i)=>S[k]=old[i])}}
+function slideMM(st){ // 新眉的實際尺寸（兩邊平均）：全長、眉峰下緣離上眼皮、各段粗細
+ if(!G||!LM)return null;return withSet(st,()=>{const sh=SHAPES.find(x=>x.id===S.shape),pm=pxPerMm(),r={len:0,hPeak:0,headX:0,wHead:0,wPeak:0,wTail:0};
+  for(const sd of G.sides){const b=browShape(sd,G,sh),N=b.pts.length-1,ipk=b.pts.reduce((m,p,i)=>Math.abs(p.x-b.key[1].x)<Math.abs(b.pts[m].x-b.key[1].x)?i:m,0),lid=sd.oT||{x:sd.iris.x,y:sd.iris.y-sd.irisR};
+   r.len+=dist(b.pts[0],b.pts[N])/pm/2;r.hPeak+=(lid.y-b.lo[ipk].y)/pm/2;r.headX+=b.pts[0].x/pm/2;
+   r.wHead+=b.ws[3]/pm/2;r.wPeak+=b.ws[ipk]/pm/2;r.wTail+=b.ws[N-1]/pm/2}
+  return r})}
+function origBrowSide(sd){ // 從照片找原生眉毛（比膚色深的地方），回傳 mm 量測；找不清楚就回傳 null
+ const E=sd.sgn<0?LM.eA:LM.eB;if(!img||!E||!E.up||!E.lo||E.up.length<3)return null;
+ const ou=E.up,ol=E.lo,n=ou.length+ol.length,cx=ou.concat(ol).reduce((a,p)=>a+p.x,0)/n,cy=ou.concat(ol).reduce((a,p)=>a+p.y,0)/n;
+ const grow=p=>({x:cx+(p.x-cx)*1.3,y:cy+(p.y-cy)*1.8}),gu=ou.map(grow),gl=ol.map(grow),all=gu.concat(gl),pad=G.irisD*.4;
+ const x0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.x))-pad)),y0=Math.max(0,Math.floor(Math.min(...all.map(p=>p.y))-pad));
+ const x1=Math.min(img.width,Math.ceil(Math.max(...all.map(p=>p.x))+pad)),y1=Math.min(img.height,Math.ceil(Math.max(...all.map(p=>p.y))+pad));
+ const bw=x1-x0,bh=y1-y0;if(bw<8||bh<8)return null;
+ const sc=Math.min(1,300/bw),w=Math.max(4,Math.round(bw*sc)),h=Math.max(4,Math.round(bh*sc));
+ const mk=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);return{c,x}};
+ const P=mk();P.x.drawImage(img,0,0);const px=P.x.getImageData(0,0,w,h).data;
+ const M=mk();polyPath(M.x,gu,gl);M.x.fillStyle='#000';M.x.fill();const mm=M.x.getImageData(0,0,w,h).data;
+ P.c.width=M.c.width=1; // 放掉記憶體
+ const lum=i=>.299*px[i]+.587*px[i+1]+.114*px[i+2];
+ const bt=browThresh(px,i=>mm[i+3]>127);if(!bt.ok)return null;const skin=bt.skin,th=bt.th;
+ // 影像座標 → 這一側的臉部座標（back 的反函數）
+ const O=sd.back({x:0,y:0}),e1=sub(sd.back({x:1,y:0}),O),e2=sub(sd.back({x:0,y:1}),O),toS=p=>{const d=sub(p,O);return{x:dot(d,e1),y:dot(d,e2)}};
+ const pm=pxPerMm(),cw=pm*.5,cols=new Map(),pxA=1/(sc*sc);let dk=0,dl=0;
+ for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const i=(yy*w+xx)*4;if(mm[i+3]<128)continue;const L=lum(i);if(L>=th)continue;dk++;dl+=L;
+  const q=toS({x:x0+(xx+.5)/sc,y:y0+(yy+.5)/sc}),k=Math.round(q.x/cw);let c=cols.get(k);if(!c){c={a:0,top:1e9,bot:-1e9};cols.set(k,c)}c.a+=pxA;if(q.y<c.top)c.top=q.y;if(q.y>c.bot)c.bot=q.y}
+ const area=dk*pxA/(pm*pm),minA=cw*pm*1.0; // 每 0.5 mm 一欄，至少約 1 mm 高的深色才算眉毛
+ const ks=[...cols.keys()].filter(k=>cols.get(k).a>=minA).sort((a,b)=>a-b);
+ if(area<30||ks.length<6||skin-dl/Math.max(1,dk)<14)return null;
+ let best=[],cur=[ks[0]];for(let i=1;i<ks.length;i++){if(ks[i]-ks[i-1]<=4)cur.push(ks[i]);else{if(cur.length>best.length)best=cur;cur=[ks[i]]}}if(cur.length>best.length)best=cur;
+ const hx=best[0]*cw,tx=best[best.length-1]*cw,lenPx=tx-hx;if(lenPx/pm<20||lenPx/pm>85)return null;
+ const at=x=>{const k=Math.round(x/cw);for(let d=0;d<5;d++){const c=cols.get(k+d)||cols.get(k-d);if(c&&c.a>=minA)return c}return cols.get(k)};
+ const hc=at(hx+lenPx*.0625),pkK=best.reduce((m,k)=>cols.get(k).top<cols.get(m).top?k:m,best[0]),pc=cols.get(pkK),hcol=cols.get(best[0]),tcol=cols.get(best[best.length-1]);
+ const lid=sd.oT||{x:sd.iris.x,y:sd.iris.y-sd.irisR};
+ return{len:Math.hypot(lenPx,(tcol.top+tcol.bot)/2-(hcol.top+hcol.bot)/2)/pm,hPeak:(lid.y-pc.bot)/pm,wHead:(hc.bot-hc.top)/pm,headX:hx/pm}}
+function origBrow(){ // 兩邊平均，依照片快取；兩邊都要找得到才算
+ if(!G||!LM||!img)return null;const key=img.width+'x'+img.height+':'+S.calib+':'+(LM.src||'');
+ if(LM._ob&&LM._ob.key===key)return LM._ob.v;let v=null;
+ try{const a=origBrowSide(G.sides[0]),b=origBrowSide(G.sides[1]);if(a&&b)v={len:(a.len+b.len)/2,hPeak:(a.hPeak+b.hPeak)/2,wHead:(a.wHead+b.wHead)/2,headX:(a.headX+b.headX)/2}}catch(e){v=null}
+ LM._ob={key,v};return v}
+const cmpW=(d,pos,neg)=>Math.abs(d)<.5?'差不多':`${d>0?pos:neg}約 ${Math.abs(d).toFixed(1)} mm`;
+function origCmp(m){ // 和原眉比；原眉找不清楚就回傳 null
+ const o=origBrow();if(!m||!o)return null;
+ return[`全長${cmpW(m.len-o.len,'多','少')}`,`眉峰${cmpW(m.hPeak-o.hPeak,'高','低')}`,`眉頭${cmpW(m.wHead-o.wHead,'粗','細')}`,`眉頭起點${cmpW(o.headX-m.headX,'往內','往外')}`]}
+const CMP_NONE='原眉偵測不清楚，未列比較';
+function browDims(){
+ if(!G||!LM)return null;const sh=SHAPES.find(s=>s.id===S.shape),{mm,cal}=dimScale(),out=[];
+ for(const sd of G.sides){
+  const b=browShape(sd,G,sh),N=b.pts.length-1,pk=b.key[1],ipk=b.pts.reduce((m,p,i)=>Math.abs(p.x-pk.x)<Math.abs(b.pts[m].x-pk.x)?i:m,0),ih=3,it=N-1;
+  const head=b.pts[0],tail=b.pts[N],irisOut=sd.iris.x+sd.irisR,lid=sd.oT||{x:sd.iris.x,y:sd.iris.y-sd.irisR}; // 上眼皮基準：有偵測到就用上眼皮中點，沒有就用黑眼球上緣
+  let peakAt;const dx=mm(pk.x-irisOut),dOut=mm(pk.x-sd.out.x);
+  if(Math.abs(dx)<=1.5)peakAt='黑眼球外緣正上方';else if(Math.abs(dOut)<=1.5)peakAt='眼尾正上方';
+  else if(pk.x<irisOut)peakAt=`黑眼球外緣往內 ${Math.abs(dx).toFixed(1)} mm`;else if(pk.x<sd.out.x)peakAt=`黑眼球外緣往外 ${dx.toFixed(1)} mm`;else peakAt=`眼尾往外 ${dOut.toFixed(1)} mm`;
+  out.push({sd,b,ipk,ih,it,lid,
+   headMid:mm(head.x),len:mm(dist(head,tail)),peakFromHead:mm(dist(head,pk)),peakAt,
+   wHead:mm(b.ws[ih]),wPeak:mm(b.ws[ipk]),wTail:mm(b.ws[it]),
+   hHead:mm(sd.in.y-b.lo[ih].y),hPeak:mm(lid.y-b.lo[ipk].y),hTail:mm(sd.out.y-b.lo[it].y),
+   tailRise:mm(head.y-tail.y)});
+ }
+ return{sides:out,gap:out[0].headMid+out[1].headMid,cal};
+}
+function dimRows(d){ // [項目, 畫面左眉, 畫面右眉]
+ const f=v=>v.toFixed(1),[A,B]=d.sides,r=(t,k)=>[t,f(A[k]),f(B[k])];
+ return[r('眉頭距中線','headMid'),r('眉毛全長','len'),r('眉峰距眉頭','peakFromHead'),['眉峰位置',A.peakAt,B.peakAt],
+  r('眉頭粗細','wHead'),r('眉峰粗細','wPeak'),r('眉尾粗細','wTail'),
+  r('眉頭下緣→內眼角','hHead'),r('眉峰下緣→上眼皮','hPeak'),r('眉尾下緣→外眼角','hTail'),
+  ['眉尾比眉頭',...[A,B].map(s=>(s.tailRise>=0?'高 ':'低 ')+f(Math.abs(s.tailRise)))]]}
+function dimNote(d){return `${d.cal?'已用兩眼內眼角實測距離校正':'依黑眼球直徑約 11.7 mm 換算'}，實際請以尺量為準。上眼皮沒偵測到時，改用黑眼球上緣。`}
+function dimLines(d){ // 文字版（摘要用）；畫面左＝客人的右眉（一般正面照）
+ if(!d)return[];return[`兩眉頭間距：${d.gap.toFixed(1)} mm（以下為 畫面左眉／畫面右眉，單位 mm）`,...dimRows(d).map(([t,a,b])=>`${t}：${a}／${b}`),dimNote(d)]}
+function drawDims(){ // 在試戴圖上畫標註線和數字
+ const d=browDims();if(!d)return;const D=G.irisD,fs=Math.max(12,D*.34),f=v=>v.toFixed(1);
+ const line=(a,b,col)=>{ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  const ang=Math.atan2(b.y-a.y,b.x-a.x),h=D*.16;for(const [p,s] of [[a,1],[b,-1]]){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*h*Math.cos(ang-.45),p.y+s*h*Math.sin(ang-.45));ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*h*Math.cos(ang+.45),p.y+s*h*Math.sin(ang+.45));ctx.stroke()}};
+ const label=(p,t,col)=>{ctx.font=`700 ${fs}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(t).width+fs*.5;
+  ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillRect(p.x-w/2,p.y-fs*.65,w,fs*1.3);ctx.fillStyle=col;ctx.fillText(t,p.x,p.y)};
+ ctx.save();ctx.lineWidth=Math.max(1.2,D*.03);ctx.setLineDash([]);
+ const blue='#1d4ed8',green='#0f766e',purple='#7c3aed';
+ d.sides.forEach(s=>{const {sd,b}=s,bk=sd.back,N=b.pts.length-1,head=b.pts[0],tail=b.pts[N];
+  // 眉頭到中線
+  const y0=head.y;line(bk({x:0,y:y0}),bk({x:head.x,y:y0}),blue);label(bk({x:head.x/2,y:y0-D*.32}),f(s.headMid),blue);
+  // 全長（在眉毛上方）
+  const topY=Math.min(...b.up.map(p=>p.y))-D*.95,A=bk({x:head.x,y:topY}),B=bk({x:tail.x,y:topY});line(A,B,purple);
+  label(bk({x:(head.x+tail.x)/2,y:topY}),`長 ${f(s.len)}`,purple);
+  // 眉下緣到眼睛的高度：頭、峰、尾
+  for(const [i,ref,v] of [[s.ih,sd.in,s.hHead],[s.ipk,s.lid,s.hPeak],[s.it,sd.out,s.hTail]]){const lo=b.lo[i],P0=bk({x:lo.x,y:lo.y}),P1=bk({x:lo.x,y:ref.y});line(P0,P1,green);label(bk({x:lo.x,y:(lo.y+ref.y)/2}),f(v),green)}
+  // 粗細（眉峰處）
+  const pu=b.up[s.ipk],pl=b.lo[s.ipk];label(bk({x:pu.x+sd.sgn*0,y:pu.y-D*.3}),`峰粗 ${f(s.wPeak)}`,'#9b2f5a');
+ });
+ // 左上角圖例
+ const items=[[blue,'眉頭距中線'],[purple,'眉毛全長'],[green,'眉下緣高度'],['#9b2f5a','眉峰粗細']],pad=fs*.5;
+ ctx.textAlign='left';ctx.font=`700 ${fs}px "Noto Sans TC",sans-serif`;const w=fs*7.2,h=items.length*fs*1.4+pad*2.6;
+ ctx.fillStyle='rgba(255,255,255,.88)';ctx.fillRect(pad,pad,w,h);
+ items.forEach(([c,t],i)=>{const y=pad*1.8+i*fs*1.4+fs*.5;ctx.fillStyle=c;ctx.fillRect(pad*2,y-fs*.35,fs*.7,fs*.7);ctx.fillStyle='#2a1c15';ctx.fillText(t,pad*2+fs,y)});
+ ctx.font=`${fs*.75}px "Noto Sans TC",sans-serif`;ctx.fillStyle='#6f5d53';ctx.fillText('單位 mm，估算值',pad*2,pad*1.8+items.length*fs*1.4+fs*.3);
+ ctx.restore();
+}
+function trimLegendOn(x,D){ // 修眉範圍的圖例畫在左上角，存圖和傳給客人時也看得懂
+ const items=[['#e1233c','需修掉'],['#28aa5f','保留'],['#e8961e','需補紋']],fs=Math.max(14,D*.42),pad=fs*.5,w=fs*5.2,h=items.length*(fs*1.45)+pad*1.4;
+ x.save();x.fillStyle='rgba(255,255,255,.85)';x.fillRect(pad,pad,w,h);x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;x.textBaseline='middle';
+ items.forEach(([c,t],i)=>{const y=pad*1.7+i*fs*1.45+fs*.5;x.fillStyle=c;x.fillRect(pad*2,y-fs*.38,fs*.76,fs*.76);x.fillStyle='#2a1c15';x.fillText(t,pad*2+fs*1.1,y)});x.restore()}
 function polyPath(x,a,b){x.beginPath();a.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));[...b].reverse().forEach(p=>x.lineTo(p.x,p.y));x.closePath()}
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647}}
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
@@ -3388,14 +3668,37 @@ function drawHairStrokes(b,back,col,D,tMax,op){ // 飄眉：每根毛是根部�
  }
  ctx.restore();
 }
+const HEAL={ // 恢復期模擬：用常見說法，僅供參考
+ d0:{name:'剛紋完',desc:'顏色比最後深約 30～50%，邊緣比較銳利'},
+ d7:{name:'約第 7 天',desc:'結痂脫落，顏色變淡、可能深淺不均，看起來像掉色'},
+ m1:{name:'約 1 個月後',desc:'顏色穩定，比剛紋完淡約 30～50%，之後依需要補色'}};
+const mixHex=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 function drawBrow(b,back,col,D){
  ctx.save();ctx.globalCompositeOperation='multiply';
- const op=S.op;
+ let op=S.op;
+ if(S.heal==='d0'){op=Math.min(1,op*1.3);col=mixHex(col,'#24150e',.3)}
+ else if(S.heal==='d7'){op*=.5}
+ else if(S.heal==='m1'){op*=.62;col=mixHex(col,'#9a8b82',.18)}
  if(S.tech==='powder')drawPowder(b,back,col,D,.16*op,.62*op,.85*op,.32);
  else if(S.tech==='hair'){drawPowder(b,back,col,D,.07*op,.2*op,.2*op,.3);drawHairStrokes(b,back,col,D,1,op)}
  else{drawPowder(b,back,col,D,.02*op,.5*op,.82*op,.55);drawHairStrokes(b,back,col,D,.6,op)}
+ if(S.heal==='d7'){ // 結痂：在眉形範圍內加幾塊較深的不均勻色塊（固定亂數，畫面不會跳動）
+  let seed=b.pts.length*7+Math.round(b.pts[0].x)%97;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const all=b.up.concat(b.lo).map(back),pad=D*.3,x0=Math.min(...all.map(p=>p.x))-pad,y0=Math.min(...all.map(p=>p.y))-pad,x1=Math.max(...all.map(p=>p.x))+pad,y1=Math.max(...all.map(p=>p.y))+pad;
+  const sc=Math.min(.35,6/D),o=document.createElement('canvas');o.width=Math.max(4,Math.ceil((x1-x0)*sc));o.height=Math.max(4,Math.ceil((y1-y0)*sc));const ox=o.getContext('2d');
+  ox.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);ox.fillStyle=mixHex(col,'#24150e',.3);
+  for(let i=0;i<16;i++){const t=.06+rnd()*.88,j=Math.round(t*(b.pts.length-1)),p=back(b.pts[j]),r=D*(.08+rnd()*.16);ox.globalAlpha=.25+rnd()*.35;ox.beginPath();ox.ellipse(p.x+(rnd()-.5)*D*.2,p.y+(rnd()-.5)*D*.15,r*1.3,r*.8,rnd()*3,0,7);ox.fill()}
+  ctx.save();polyPath(ctx,b.up.map(back),b.lo.map(back));ctx.clip();ctx.globalAlpha=.45*S.op;ctx.imageSmoothingEnabled=true;ctx.drawImage(o,x0,y0,x1-x0,y1-y0);ctx.restore();o.width=o.height=1}
  ctx.restore();
 }
+function simNoteOn(x){ // 模擬圖註記，存圖和傳給客人時也會帶著
+ const fs=Math.max(11,cv.width/52),t='模擬效果，實際成果因膚質而異';x.save();x.font=`${fs}px "Noto Sans TC",sans-serif`;const w=((x.measureText(t)||{}).width||t.length*fs)+fs;
+ x.fillStyle='rgba(255,255,255,.75)';x.fillRect(cv.width-w-fs*.5,cv.height-fs*2,w,fs*1.5);x.fillStyle='#5b4a40';x.textBaseline='middle';x.fillText(t,cv.width-w,cv.height-fs*1.25);x.restore()}
+function healLabelOn(x){ // 恢復期說明貼在畫面左下角
+ const h=HEAL[S.heal];if(!h)return;const fs=Math.max(14,cv.width/34),pad=fs*.6;
+ x.save();x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;const t1=`${h.name}：${h.desc}`,t2='模擬效果，僅供參考，實際成果因膚質與照顧而異';
+ const w=Math.min(cv.width-pad*2,Math.max(x.measureText(t1).width,fs*14)+pad*2);x.fillStyle='rgba(255,255,255,.88)';x.fillRect(pad,cv.height-fs*3.6-pad,w,fs*3.2);
+ x.fillStyle='#2a1c15';x.textBaseline='middle';x.fillText(t1,pad*2,cv.height-fs*2.6-pad,w-pad*2);x.font=`${fs*.8}px "Noto Sans TC",sans-serif`;x.fillStyle='#7a3a55';x.fillText(t2,pad*2,cv.height-fs*1.3-pad,w-pad*2);x.restore()}
 // 淡化原眉：取眉毛上方與下方的膚色做漸層補上，再用低解析度放大讓邊緣變柔（不靠 canvas blur）
 function skinAt(p,r){const d=img.getContext('2d').getImageData(Math.max(0,Math.round(p.x-r)),Math.max(0,Math.round(p.y-r)),Math.max(1,r*2),Math.max(1,r*2)).data;let a=0,b2=0,c=0,n=0;for(let i=0;i<d.length;i+=4){a+=d[i];b2+=d[i+1];c+=d[i+2];n++}return[a/n,b2/n,c/n]}
 function softErase(sd,back,D){
@@ -3481,7 +3784,11 @@ function drawGlasses(){
   if(!rim){const hi=gp.unit.filter(p=>p.y<-.25).sort((m,n)=>m.x-n.x).map(p=>sd.back({x:gp.c.x+p.x*gp.w,y:gp.c.y+p.y*gp.h-lw*.18}));
    ctx.strokeStyle=S.glm==='metal'?'rgba(255,255,255,.55)':S.glm==='clear'?'rgba(255,255,255,.6)':'rgba(255,255,255,.3)';ctx.lineWidth=Math.max(.8,lw*.22);glPath(hi,false);ctx.stroke()}
   // 鏡腳：從外上角往耳朵，略往下、到臉的邊緣淡出
-  const ex=gp.c.x+gp.w*(S.gl==='cat'?.5:.49),ey=gp.c.y-gp.h*(S.gl==='cat'?.5:.3),fx=Math.max(ex+D*.4,faceX(sd.sgn)*1.02);
+  // 樁頭：取鏡框外緣上約 1/3 高度的實際點，先接一小段樁頭，再接鏡腳，才不會斷開
+  const ty=S.gl==='cat'?-.5:-.28,outer=gp.unit.filter(p=>p.x>.2).reduce((m,p)=>Math.abs(p.y-ty)<Math.abs(m.y-ty)?p:m,{x:.5,y:9});
+  const hx=gp.c.x+outer.x*gp.w,hy=gp.c.y+outer.y*gp.h,hw=rim?D*.12:Math.max(D*.18,lw*1.4),ex=hx+hw,ey=hy+D*.02,fx=Math.max(ex+D*.4,faceX(sd.sgn)*1.02);
+  {const H0=sd.back({x:hx-lw*.3,y:hy}),H1=sd.back({x:ex,y:ey});ctx.save();ctx.shadowColor='rgba(40,20,10,.25)';ctx.shadowBlur=D*.1;ctx.shadowOffsetY=D*.05;
+   ctx.strokeStyle=rim?GLPAL.silver[1]:frameStyle(gp,P,lw);ctx.lineWidth=rim?Math.max(1.5,D*.06):Math.max(lw*1.15,D*.07);ctx.beginPath();ctx.moveTo(H0.x,H0.y);ctx.lineTo(H1.x,H1.y);ctx.stroke();ctx.restore()}
   const A=sd.back({x:ex,y:ey}),B=sd.back({x:fx,y:ey+D*.12}),tg=ctx.createLinearGradient(A.x,A.y,B.x,B.y);
   const toRGBA=c=>c.startsWith('#')?`rgba(${parseInt(c.slice(1,3),16)},${parseInt(c.slice(3,5),16)},${parseInt(c.slice(5,7),16)},1)`:c;
   const solid=toRGBA(rim&&S.glm!=='metal'?GLPAL.silver[1]:pal[1]);
@@ -3502,7 +3809,7 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
  if(!img||!img.width){ctx.fillStyle='#efe7e1';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.fillStyle='#8a776c';ctx.font='600 40px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('上傳正臉照片，或按「用示範臉」',cv.width/2,cv.height/2);fitPreview();return}
- ctx.drawImage(S.erase&&LM&&LM.clean&&G&&!S.compare&&!manual?LM.clean:img,0,0);
+ ctx.drawImage(S.erase&&!S.trim&&LM&&LM.clean&&G&&!S.compare&&!manual?LM.clean:img,0,0);
  if(cropR){ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.rect(cropR.x,cropR.y+cropR.h,cropR.w,-cropR.h);ctx.fill('evenodd');
   ctx.strokeStyle='#e27aa3';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(cropR.x,cropR.y,cropR.w,cropR.h);fitPreview();return}
  if(manual){ctx.fillStyle='#e0337a';for(const p of manual){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,cv.width/120),0,7);ctx.fill()}fitPreview();return}
@@ -3511,8 +3818,8 @@ function draw(){
  for(const sd of G.sides){
   const b=browShape(sd,G,sh),back=sd.back;
   const up=b.up.map(back),lo=b.lo.map(back),pts=b.pts.map(back);
-  if(S.erase&&!(LM&&LM.clean))softErase(sd,back,D);
-  drawBrow(b,back,col,D);
+  if(S.trim){trimSide(sd,b,back,D)}
+  else{if(S.erase&&!(LM&&LM.clean))softErase(sd,back,D);drawBrow(b,back,col,D)}
   if(S.guide){
    const ac='#e0337a';ctx.save();ctx.strokeStyle=ac;ctx.fillStyle=ac;ctx.lineWidth=Math.max(1.5,D*.04);ctx.setLineDash([D*.25,D*.18]);
    const top=b.key[0].y-D*.8,lineTo=(a,p)=>{const y=top,x=lineAtY(a,p,y),A=back(a),B=back({x,y});ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()};
@@ -3522,6 +3829,10 @@ function draw(){
   }
  }
  drawGlasses();
+ if(S.trim)trimLegendOn(ctx,G.irisD);
+ if(S.dims&&!S.trim)drawDims();
+ if(S.heal&&!S.trim&&!S.compare)healLabelOn(ctx);
+ else if(G&&!S.compare&&!S.trim)simNoteOn(ctx);
  fitPreview();
 }
 
@@ -3543,7 +3854,7 @@ function update(){
  syncGlc();
  {const sk=!LM?null:LM.src==='demo'?'demo':srcKind;for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
- $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
+ $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
  $('bCompare').textContent=S.compare?'看試戴':'看原圖';
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
  const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
@@ -3552,7 +3863,10 @@ function update(){
  if(G){
   const sA=G.sides[0],sB=G.sides[1],ew=dist(sA.in,sA.out),gap=sA.iris.y-sA.irisR-sA.lo[2].y;
   const hA=-(sA.lo[2].y),hB=-(sB.lo[2].y),asym=Math.abs(hA-hB)/G.mm;
-  if(S.th==null)S.th=Math.round(Math.max(5,Math.min(9,G.irisD*.6/G.mm))*2)/2;
+  {const shN=SHAPES.find(x=>x.id===S.shape);
+   if(S.th==null){S.th=Math.round(Math.max(4,Math.min(12,Math.max(5,Math.min(9,G.irisD*.6/G.mm))*shN.th*.96))*2)/2;S._thShape=S.shape}
+   else if(S._thShape&&S._thShape!==S.shape){const shO=SHAPES.find(x=>x.id===S._thShape);if(shO)S.th=Math.round(Math.max(4,Math.min(12,S.th*shN.th/shO.th))*2)/2;S._thShape=S.shape}
+   else if(!S._thShape)S._thShape=S.shape}
   stats=[[FACES[S.faceAuto]||'手動',`自動臉型${LM.src==='demo'?'（示範臉）':LM.src==='manual'?'（手動點選，請自己選臉型）':''}`],
    [(G.H/G.W).toFixed(2),'臉長 ÷ 顴骨寬'],[(G.J/G.W).toFixed(2),'下顎寬 ÷ 顴骨寬'],[(G.F/G.W).toFixed(2),'額寬 ÷ 顴骨寬'],
    [gap>ew?'偏寬':gap<ew*.5?'偏窄':'適中','眉眼距（和眼睛寬度比）'],[`約 ${(G.irisD*.55/G.mm).toFixed(1)}～${(G.irisD*.75/G.mm).toFixed(1)} mm`,'建議眉頭粗細'],
@@ -3581,8 +3895,11 @@ function update(){
   +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
  // 微調
  $('rTh').value=S.th??6.5;$('oTh').textContent=`${(S.th??6.5).toFixed(1)}mm`;
- $('rArch').value=S.arch;$('oArch').textContent=S.arch>0?`+${S.arch.toFixed(2)}`:S.arch.toFixed(2);
- $('rLen').value=S.len;$('oLen').textContent=S.len>0?`+${S.len.toFixed(2)}`:S.len.toFixed(2);
+ $('rArch').value=S.arch;$('rLen').value=S.len;
+ {const m=slideMM(),c=origCmp(m),o=origBrow();
+  $('oArch').textContent=m?`離上眼皮約 ${m.hPeak.toFixed(1)} mm`:sg(S.arch);$('oLen').textContent=m?`全長約 ${m.len.toFixed(1)} mm`:sg(S.len);
+  $('thAuto').textContent=m?`依「${SHAPES.find(x=>x.id===S.shape).name}」算出：眉峰約 ${m.wPeak.toFixed(1)} mm、眉尾約 ${m.wTail.toFixed(1)} mm`:'';
+  $('cmpOrig').textContent=m?(c?`和原眉比：${c.join('、')}（原眉全長約 ${o.len.toFixed(1)} mm）`:CMP_NONE):''}
  $('rOp').value=S.op;$('oOp').textContent=`${Math.round(S.op*100)}%`;
  for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===S.color));
  for(const i of $('contra').querySelectorAll('input'))i.checked=!!S.contra[i.dataset.k];
@@ -3597,8 +3914,10 @@ function update(){
   `眼鏡：${S.gl==='none'?'不戴':`${GL[S.gl]}、${GLW[S.glw]}、${GLS[S.gls]}、${GLM[S.glm]||''}${GLC[S.glc]||''}`}`,
   `想呈現的感覺：${MOODS[S.mood]}`,
   ...(picked?[`客人選定：${lookLabel(picked).name}（${lookLabel(picked).line}）`]:[]),
+  ...(G&&LM?['尺寸（估算）：',...dimLines(browDims()).map(t=>'　'+t)]:[]),
+  ...(S.final?[`最終確認：${lookLabel({set:S.final.set}).name}（${lookLabel({set:S.final.set}).line}）・確認時間 ${S.final.at}`]:[]),
   `目前試戴：${sh.name}（系統推薦前三名：${recs.slice(0,3).map(r=>r.name).join('、')}）`,
-  `技法：${TECHS[S.tech]}　眉頭粗細：約 ${(S.th??6.5).toFixed(1)} mm　色料：${cl.name}`,
+  `技法：${TECHS[S.tech]}　色料：${cl.name}`,...(()=>{const m=slideMM();if(!m)return[`眉頭粗細：約 ${(S.th??6.5).toFixed(1)} mm`];const c=origCmp(m);return[`粗細：眉頭約 ${(S.th??6.5).toFixed(1)}・眉峰約 ${m.wPeak.toFixed(1)}・眉尾約 ${m.wTail.toFixed(1)} mm　全長約 ${m.len.toFixed(1)} mm　眉峰下緣離上眼皮約 ${m.hPeak.toFixed(1)} mm`,c?`和原眉比：${c.join('、')}`:CMP_NONE]})(),
   bad.length?`注意：${bad.join('、')}，建議先諮詢醫師或暫緩`:'施作前確認：未勾選特殊狀況',
   '※ 系統推薦僅供參考，眉形由客人和紋眉師一起決定'].join('\n');
  draw();
@@ -3611,45 +3930,53 @@ async function lookAll(){try{const d=await db();return await new Promise((ok,no)
 async function lookPut(x){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==x.id).concat(x)}}
 async function lookDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==id)}}
 const clientKey=()=>`${$('who').value.trim()}|${$('appt').value}`;
+const sg=v=>{v=+v||0;return v>0?`+${v.toFixed(2)}`:v.toFixed(2)};
 const LOOK_KEYS=['shape','th','arch','len','op','color','tech','gl','glw','gls','glm','glc','showGl'];
 function lookLabel(x){const st=x.set,sh=SHAPES.find(v=>v.id===st.shape),cl=COLORS.find(c=>c.id===st.color);
- return{name:sh?sh.name:'',line:`${TECHS[st.tech]}・${cl?cl.name:''}・${(+st.th||6.5).toFixed(1)}mm`+(st.gl&&st.gl!=='none'?`・${GL[st.gl].replace(/（.*）/,'')}`:'')}}
+ return{name:sh?sh.name:'',line:`${TECHS[st.tech]}・${cl?cl.name:''}・眉頭${(+st.th||6.5).toFixed(1)}mm・${(m=>{if(!m)return`眉峰${sg(st.arch)}・眉尾${sg(st.len)}`;const c=origCmp(m),o=origBrow();return`全長約${m.len.toFixed(0)}mm・眉峰離眼${m.hPeak.toFixed(0)}mm`+(c?`・比原眉${cmpW(m.len-o.len,'長','短').replace(' mm','mm')}`:'')})(slideMM(st))}・濃淡${Math.round((st.op??.8)*100)}%`+(st.gl&&st.gl!=='none'?`・${GL[st.gl].replace(/（.*）/,'')}`:'')}}
 async function renderLooks(){
  const key=clientKey(),a=(await lookAll()).filter(l=>l.client===key).sort((x,y)=>x.created-y.created);
  picked=a.find(l=>l.picked)||null;
- $('looks').innerHTML=a.length?a.map((x,i)=>{const lb=lookLabel(x);return`<div class="look${x.picked?' pick':''}"><img src="${esc(x.img)}" alt="第 ${i+1} 款預覽" data-a="${esc(x.id)}"><div class="lb"><b>${i+1}. ${esc(lb.name)}${x.picked?'<span class="badge">客人選定</span>':''}</b>${esc(lb.line)}</div><div class="bt"><button data-p="${esc(x.id)}">${x.picked?'取消選定':'選這款'}</button><button data-d="${esc(x.id)}">刪除</button></div></div>`}).join(''):'<p class="small">還沒有收藏。調好一款眉形後按「加入比較」。</p>';
+ $('looks').innerHTML=a.length?a.map((x,i)=>{const lb=lookLabel(x);return`<div class="look${x.picked?' pick':''}"><img src="${esc(x.img)}" alt="${String.fromCharCode(65+i)} 款預覽" data-a="${esc(x.id)}"><div class="lb"><b>${String.fromCharCode(65+i)}. ${esc(lb.name)}${x.picked?'<span class="badge">客人選定</span>':''}</b>${esc(lb.line)}</div><div class="bt"><button data-p="${esc(x.id)}">${x.picked?'取消選定':'選這款'}</button><button data-u="${esc(x.id)}">用目前設定更新</button><button data-d="${esc(x.id)}">刪除</button></div></div>`}).join(''):'<p class="small">還沒有收藏。調好一款眉形後按「加入比較」。</p>';
  update();
 }
+function snapLook(){const g=S.guide;S.guide=false;draw();const t=fitCanvas(cv,cv.width,cv.height,900);S.guide=g;draw();
+ const set={};for(const k of LOOK_KEYS)set[k]=S[k];return{img:t.toDataURL('image/jpeg',.85),set}}
+const sameSet=(a,b)=>LOOK_KEYS.every(k=>String(a[k])===String(b[k]));
 $('addLook').onclick=async()=>{
  if(!img||!G){$('lookMsg').textContent='先放一張照片並完成分析';return}
- const g=S.guide;S.guide=false;draw();const t=fitCanvas(cv,cv.width,cv.height,900);S.guide=g;draw();
- const set={};for(const k of LOOK_KEYS)set[k]=S[k];
- await lookPut({id:String(Date.now()),client:clientKey(),created:Date.now(),img:t.toDataURL('image/jpeg',.85),set,picked:false});
- $('lookMsg').textContent='已加入比較';renderLooks();
+ const cur={};for(const k of LOOK_KEYS)cur[k]=S[k];
+ const mine=(await lookAll()).filter(l=>l.client===clientKey()).sort((x,y)=>x.created-y.created),dup=mine.findIndex(l=>sameSet(l.set,cur));
+ if(dup>=0){$('lookMsg').textContent=`這款已經收藏過了（${String.fromCharCode(65+dup)} 款），不再重複加入`;return} // 設定一樣就不重複新增
+ const sn=snapLook();
+ await lookPut({id:String(Date.now()),client:clientKey(),created:Date.now(),...sn,picked:false});
+ $('lookMsg').textContent=`已加入比較（${String.fromCharCode(65+mine.length)} 款）`;renderLooks();
 };
-$('looks').onclick=async e=>{const b=e.target.closest('[data-a],[data-p],[data-d]');if(!b)return;const a=await lookAll();
- if(b.dataset.a){const x=a.find(l=>l.id===b.dataset.a);if(x){Object.assign(S,x.set,{userShape:true,userTech:true,userColor:true});update();cv.scrollIntoView({behavior:'smooth',block:'start'})}}
+$('looks').onclick=async e=>{const b=e.target.closest('[data-a],[data-p],[data-d],[data-u]');if(!b)return;const a=await lookAll();
+ if(b.dataset.u){const x=a.find(l=>l.id===b.dataset.u);if(x&&img&&G){Object.assign(x,snapLook());await lookPut(x);$('lookMsg').textContent='已用目前設定更新這張';renderLooks()}return} // 把這張收藏換成目前的設定和畫面
+ if(b.dataset.a){const x=a.find(l=>l.id===b.dataset.a);if(x){Object.assign(S,x.set,{userShape:true,userTech:true,userColor:true,_thShape:x.set.shape});update();cv.scrollIntoView({behavior:'smooth',block:'start'})}}
  if(b.dataset.p){for(const l of a.filter(l=>l.client===clientKey())){const v=l.id===b.dataset.p?!l.picked:false;if(v!==l.picked){l.picked=v;await lookPut(l)}}renderLooks()}
  if(b.dataset.d){if(b.dataset.c){await lookDel(b.dataset.d);renderLooks()}else{b.dataset.c='1';b.textContent='確定刪除'}}};
-async function buildSheet(){
+async function buildSheet(title='眉形方案比較・尚未決定'){
  const a=(await lookAll()).filter(l=>l.client===clientKey()).sort((x,y)=>x.created-y.created);if(!a.length){$('lookMsg').textContent='還沒有收藏，先按「加入比較」';return null}
  const ims=await Promise.all(a.map(x=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=x.img})));
- const cols=Math.min(3,a.length),rows=Math.ceil(a.length/cols),cw=420,ch=560,lh=70,c=document.createElement('canvas');c.width=cols*cw;c.height=rows*(ch+lh)+60;
+ const cols=Math.min(3,a.length),rows=Math.ceil(a.length/cols),cw=420,ch=560,lh=96,c=document.createElement('canvas');c.width=cols*cw;c.height=rows*(ch+lh)+90;
  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#2a1c15';x.font='700 30px "Noto Sans TC",sans-serif';
- x.fillText(`眉形比較${$('who').value.trim()?'：'+$('who').value.trim():''}${$('appt').value?'　'+$('appt').value:''}`,16,42);
+ x.fillText(`${title}${$('who').value.trim()?'：'+$('who').value.trim():''}${$('appt').value?'　'+$('appt').value:''}`,16,42);
  a.forEach((l,i)=>{const im=ims[i],cx=(i%cols)*cw,cy=60+Math.floor(i/cols)*(ch+lh);if(im){const k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;x.save();x.beginPath();x.rect(cx+6,cy,cw-12,ch);x.clip();x.drawImage(im,cx+cw/2-w/2,cy+ch/2-h/2,w,h);x.restore()}
   if(l.picked){x.strokeStyle='#9b2f5a';x.lineWidth=8;x.strokeRect(cx+10,cy+4,cw-20,ch-8)}
-  const lb=lookLabel(l);x.fillStyle='#2a1c15';x.font='700 24px "Noto Sans TC",sans-serif';x.fillText(`${i+1}. ${lb.name}${l.picked?'（選定）':''}`,cx+12,cy+ch+30);x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#6f5d53';x.fillText(lb.line,cx+12,cy+ch+56)});
+  const lb=lookLabel(l);x.fillStyle='#2a1c15';x.font='700 24px "Noto Sans TC",sans-serif';x.fillText(`${String.fromCharCode(65+i)}. ${lb.name}${l.picked?'（選定）':''}`,cx+12,cy+ch+30);x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#6f5d53';(()=>{const k=lb.line.indexOf('・眉峰');const a1=k>0?lb.line.slice(0,k):lb.line,a2=k>0?lb.line.slice(k+1):'';x.fillText(a1,cx+12,cy+ch+56);if(a2)x.fillText(a2,cx+12,cy+ch+56+24)})()});
+ x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴和恢復期都是模擬效果，實際成果因膚質而異。',16,c.height-18);
  return{c,a};
 }
 $('lookSheet').onclick=async()=>{const r=await buildSheet();if(r)shareCanvas(r.c,'眉形比較')};
-$('who').oninput=()=>renderLooks();$('appt').onchange=()=>renderLooks();
+$('who').oninput=()=>{S.final=null;renderLooks()};$('appt').onchange=()=>renderLooks();
 // ---------- 分享到 LINE ----------
 $('lookLine').onclick=async()=>{
  const r=await buildSheet();if(!r)return;
  const who=$('who').value.trim();
- const lines=r.a.map((l,i)=>{const lb=lookLabel(l);return`${i+1}. ${lb.name}（${lb.line}）${l.picked?'← 選定':''}`});
- const text=`${who?who+' 您好，':''}這是今天試的眉形：\n${lines.join('\n')}\n有喜歡的款式可以直接跟我說。`;
+ const lines=r.a.map((l,i)=>{const lb=lookLabel(l);return`${String.fromCharCode(65+i)}. ${lb.name}（${lb.line}）${l.picked?'← 選定':''}`});
+ const text=`【眉形方案・請選擇】\n${who?who+' 您好，':''}這是今天試的眉形：\n${lines.join('\n')}\n喜歡哪一款，回覆代號（例如 A）就可以。`;
  const blob=await new Promise(ok=>r.c.toBlob(ok,'image/jpeg',.9));
  const file=new File([blob],`眉形比較-${Date.now()}.jpg`,{type:'image/jpeg'});
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text,title:'眉形比較'});$('lookMsg').textContent='已打開分享選單';return}}
@@ -3658,6 +3985,90 @@ $('lookLine').onclick=async()=>{
  shareCanvas(r.c,'眉形比較');
  setTimeout(()=>{location.href='https://line.me/R/share?text='+encodeURIComponent(text)},600);
  $('lookMsg').textContent='這台裝置不能直接傳圖片：已存比較圖，LINE 會先送出文字，圖片請在 LINE 裡從相簿附上';
+};
+// ---------- 傳給客人：方案（尚未決定）和最終確認分開 ----------
+let sendReady={}; // 圖片準備太久時手機會擋分享，就先存起來讓她再按一次
+const snapNoGuide=max=>{const g=S.guide;S.guide=false;draw();const c=fitCanvas(cv,cv.width,cv.height,max);S.guide=g;draw();return c};
+async function shareOut(kind,make,text){
+ try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{})}catch(e){} // 先複製文字，萬一 LINE 只收到圖片可以貼上
+ const ready=sendReady[kind];sendReady[kind]=null;
+ const f=ready||await make();if(!f){$('copied').textContent='先放照片或用示範臉';return}
+ try{if(navigator.canShare&&navigator.canShare({files:[f.file]})){await navigator.share({files:[f.file],text,title:f.name});$('copied').textContent='已打開分享選單。文字也已複製，如果 LINE 只收到圖片，在對話框長按貼上即可';return}}
+ catch(e){if(e.name==='AbortError')return;if(e.name==='NotAllowedError'&&!ready){sendReady[kind]=f;$('copied').textContent='圖片準備好了，請再按一次同一個按鈕';return}}
+ shareCanvas(f.c,f.name);
+ setTimeout(()=>{location.href='https://line.me/R/share?text='+encodeURIComponent(text)},600);
+ $('copied').textContent='這台裝置不能直接傳圖片：已存圖，LINE 會先送出文字，圖片請在 LINE 裡從相簿附上';
+}
+const toFile=async(c,name)=>({c,name,file:new File([await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))],`${name}-${Date.now()}.jpg`,{type:'image/jpeg'})});
+$('sendClient').onclick=async()=>{
+ const who=$('who').value.trim(),key=clientKey(),a=(await lookAll()).filter(l=>l.client===key).sort((x,y)=>x.created-y.created);
+ const lines=a.map((l,i)=>{const lb=lookLabel(l);return`${String.fromCharCode(65+i)}. ${lb.name}（${lb.line}）`});
+ const text=`【眉形方案・請選擇】\n${who?who+' 您好，':''}這是今天試的眉形方案，還沒有決定，${lines.length?'請回覆喜歡的代號（例如 A）：\n'+lines.join('\n'):'可以先看看試戴的樣子：'}\n\n${$('sum').textContent}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。${preAppend()}`;
+ await shareOut('plan',async()=>{const r=await buildSheet().catch(()=>null);if(r)return toFile(r.c,'眉形方案比較');if(!img||!G)return null;return toFile(snapNoGuide(1200),'眉形試戴')},text);
+};
+function finalLines(st){const lb=lookLabel({set:st}),cl=COLORS.find(c=>c.id===st.color);
+ return[`眉形：${lb.name}`,`技法：${TECHS[st.tech]}`,`色料：${cl?cl.name:''}`,...(m=>{if(!m)return[`眉頭粗細：約 ${(+st.th||6.5).toFixed(1)} mm`,`眉峰：${sg(st.arch)}`,`眉尾長度：${sg(st.len)}`];const c=origCmp(m);return[`粗細：眉頭 ${(+st.th||6.5).toFixed(1)}・峰 ${m.wPeak.toFixed(1)}・尾 ${m.wTail.toFixed(1)} mm`,`全長：約 ${m.len.toFixed(1)} mm`,`眉峰離上眼皮：約 ${m.hPeak.toFixed(1)} mm`,`和原眉比：${c?c.join('、'):CMP_NONE}`]})(slideMM(st)),`濃淡：${Math.round((st.op??.8)*100)}%`,
+  `眼鏡：${st.gl&&st.gl!=='none'?`${GL[st.gl].replace(/（.*）/,'')}・${GLW[st.glw]}・${GLS[st.gls]}・${GLM[st.glm]||''}${GLC[st.glc]||''}`:'不戴'}`]}
+function wrapText(rows){ // 補色說明換行（每行約 36 個字）
+ const out=[];for(const [t,v] of rows){const s2=`${t}：${v}`;for(const para of s2.split('\n')){let ln='';for(const ch of para){ln+=ch;if(ln.length>=36){out.push([ln,false]);ln=''}}if(ln)out.push([ln,false])}}return out}
+function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認」章＋完整參數
+ const W=900,top=150,ih=900,ex=80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=$('finalHeal').checked,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
+ x.fillStyle='#fffaf6';x.fillRect(0,0,W,c.height);x.fillStyle='#3a2319';x.fillRect(0,0,W,top);
+ x.fillStyle='#fff';x.font='900 52px "Noto Sans TC",sans-serif';x.fillText('最終確認眉形',36,72);
+ const who=$('who').value.trim();x.font='26px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText(`${who?who+'　':''}${date}`,38,118);
+ const sn=snapNoGuide(1400);let sx=0,sy=0,sw=sn.width,sh=sn.height; // 以臉為中心裁切
+ if(G&&LM){const k=sn.width/cv.width,fx=(LM.cheekA.x+LM.cheekB.x)/2*k,fy=((LM.top.y*.55+LM.chin.y*.45))*k,fw=G.W*k*1.25;sw=Math.min(sn.width,fw);sh=Math.min(sn.height,sw*ih/(W-60));sw=sh*(W-60)/ih;
+  sx=Math.max(0,Math.min(sn.width-sw,fx-sw/2));sy=Math.max(0,Math.min(sn.height-sh,fy-sh/2))}
+ x.drawImage(sn,sx,sy,sw,sh,30,top+20,W-60,ih-40);
+ x.strokeStyle='#9b2f5a';x.lineWidth=10;x.strokeRect(25,top+15,W-50,ih-30);
+ // 已確認章
+ x.save();x.translate(W-150,top+140);x.rotate(-.22);x.strokeStyle='rgba(190,30,45,.9)';x.fillStyle='rgba(190,30,45,.9)';x.lineWidth=7;x.beginPath();x.arc(0,0,92,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,78,0,7);x.stroke();
+ x.font='900 46px "Noto Sans TC",sans-serif';x.textAlign='center';x.fillText('已確認',0,16);x.font='18px "Noto Sans TC",sans-serif';x.fillText(date,0,48);x.restore();
+ const ls=finalLines(st);x.fillStyle='#2a1c15';x.font='700 30px "Noto Sans TC",sans-serif';x.fillText(ls[0],36,top+ih+50);
+ x.font='25px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';const two=ls.slice(1).filter(t=>!t.startsWith('和原眉比')),cmpL=ls.find(t=>t.startsWith('和原眉比'));
+ two.forEach((t,i)=>x.fillText(t,36+(i%2)*430,top+ih+100+Math.floor(i/2)*44));
+ if(cmpL){x.font='23px "Noto Sans TC",sans-serif';x.fillStyle='#7a3a55';const yb=top+ih+100+Math.ceil(two.length/2)*44,parts=cmpL.split('、');let ln='',yy=yb;
+  for(const q of parts){const t=ln?ln+'、'+q:q;if(x.measureText(t).width>W-72&&ln){x.fillText(ln+'、',36,yy);yy+=36;ln=q}else ln=t}x.fillText(ln,36,yy)}
+ if(withTrim){ // 修眉範圍圖：以雙眉為中心裁一條
+  const y0=top+ih+300+ex;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('修眉範圍',36,y0+10);
+  const keep=[S.trim,S.showGl];S.trim=true;S.showGl=false;const tn=snapNoGuide(1400);[S.trim,S.showGl]=keep;draw();
+  const k=tn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*k,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*k,bw2=Math.min(tn.width,G.W*k*1.05),bh2=bw2*340/(W-60);
+  const sx2=Math.max(0,Math.min(tn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(tn.height-bh2,by-bh2*.5));
+  x.drawImage(tn,sx2,sy2,bw2,bh2,30,y0+30,W-60,340);x.strokeStyle='#9b2f5a';x.lineWidth=4;x.strokeRect(30,y0+30,W-60,340);
+  x.font='20px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';x.fillText('紅：要修掉的原眉　綠：保留的原眉　橘：要補紋的地方',36,y0+400)}
+ if(withDims){ // 尺寸標註圖＋文字
+  const y0=top+ih+300+ex+th;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('尺寸標註（mm，估算）',36,y0+10);
+  const keep=[S.dims,S.trim,S.showGl];S.dims=true;S.trim=false;S.showGl=false;const dn=snapNoGuide(1600);[S.dims,S.trim,S.showGl]=keep;draw();
+  const k=dn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*k,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*k,bw2=Math.min(dn.width,G.W*k*1.1),bh2=bw2*440/(W-60);
+  const sx2=Math.max(0,Math.min(dn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(dn.height-bh2,by-bh2*.45));
+  x.drawImage(dn,sx2,sy2,bw2,bh2,30,y0+30,W-60,440);x.strokeStyle='#9b2f5a';x.lineWidth=4;x.strokeRect(30,y0+30,W-60,440);
+  let yy=y0+510;x.font='700 20px "Noto Sans TC",sans-serif';x.fillStyle='#2a1c15';x.fillText(`兩眉頭間距 ${dd.gap.toFixed(1)} mm`,36,yy);x.fillText('畫面左眉',430,yy);x.fillText('畫面右眉',665,yy);yy+=34;
+  x.font='19px "Noto Sans TC",sans-serif';for(const [t,a,b2] of dimRows(dd)){x.strokeStyle='#eadfd8';x.lineWidth=1;x.beginPath();x.moveTo(36,yy-24);x.lineTo(W-36,yy-24);x.stroke();x.fillStyle='#4d3a30';x.fillText(t,36,yy);x.fillStyle='#2a1c15';x.fillText(a,430,yy);x.fillText(b2,665,yy);yy+=34}
+  x.font='16px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('單位 mm。'+dimNote(dd),36,yy+6)}
+ if(withHeal){ // 恢復期模擬三張
+  let y0=top+ih+300+ex+th+dh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('恢復期模擬（僅供參考）',36,y0+10);
+  const keep=[S.heal,S.dims,S.trim,S.showGl];S.dims=false;S.trim=false;S.showGl=false;
+  for(const [i,k] of ['d0','d7','m1'].entries()){S.heal=k;const sn=snapNoGuide(1400);
+   const kk=sn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*kk,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*kk,bw2=Math.min(sn.width,G.W*kk*.95),bh2=bw2*200/(W-60);
+   const sx2=Math.max(0,Math.min(sn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(sn.height-bh2,by-bh2*.5)),yy=y0+30+i*250;
+   x.drawImage(sn,sx2,sy2,bw2,bh2,30,yy,W-60,200);x.strokeStyle='#d8c6bb';x.lineWidth=2;x.strokeRect(30,yy,W-60,200);
+   x.fillStyle='#2a1c15';x.font='700 21px "Noto Sans TC",sans-serif';x.fillText(HEAL[k].name,36,yy+228);x.font='19px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';x.fillText(HEAL[k].desc,36+x.measureText('約 1 個月後　').width+30,yy+228)}
+  [S.heal,S.dims,S.trim,S.showGl]=keep;draw();
+  x.font='17px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('顏色變化依膚質、照顧方式和色料而不同，實際以紋眉師說明為準。',36,y0+30+3*250+10)}
+ if(cl0.length){ // 補色和修改說明
+  let yy=top+ih+300+ex+th+dh+hh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('補色和修改說明',36,yy+10);yy+=52;
+  x.font='21px "Noto Sans TC",sans-serif';for(const [t,bold] of cwrap){x.fillStyle=bold?'#2a1c15':'#4d3a30';x.font=(bold?'700 ':'')+'21px "Noto Sans TC",sans-serif';x.fillText(t,36,yy);yy+=32}}
+ x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調。',36,c.height-24);
+ return c}
+$('sendFinal').onclick=async()=>{
+ if(!img||!G){$('copied').textContent='先放照片或用示範臉';return}
+ const st={};for(const k of LOOK_KEYS)st[k]=S[k];
+ const date=$('appt').value||new Date().toLocaleDateString('zh-TW');
+ S.final={set:st,at:new Date().toLocaleString('zh-TW',{hour12:false}),date};
+ const key=clientKey();for(const l of (await lookAll()).filter(l=>l.client===key)){const v=sameSet(l.set,st);if(v!==!!l.picked){l.picked=v;await lookPut(l)}} // 收藏裡一樣的那款標成選定
+ renderLooks();
+ const who=$('who').value.trim(),text=`【最終確認眉形】\n${who?who+' 您好，':''}這是我們確認好的眉形：\n${finalLines(st).join('\n')}\n確認日期：${date}${(()=>{const cl=$('finalCare').checked?careLines():[];return cl.length?'\n\n【補色和修改說明】\n'+cl.map(([t,v])=>`${t}：${v}`).join('\n'):''})()}${$('finalHeal').checked?'\n\n剛紋完顏色會比較深，約 7 天結痂脫落時會變淡、可能不均，約 1 個月後顏色穩定（比剛紋完淡約 30～50%，僅供參考）。':''}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調，有想改的地方請先告訴我。${preAppend()}`;
+ await shareOut('final',async()=>toFile(finalCard(st,date),'最終確認眉形'),text);
 };
 // ---------- QR code：客人用自己的手機開 App ----------
 function appUrl(){return location.origin+location.pathname.replace(/index\.html$/,'')}
@@ -3676,15 +4087,17 @@ const loadRec=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch{r
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderRec(){
  const a=loadRec();
- $('hist').innerHTML=a.length?a.map(x=>`<div class="it">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:''}<div class="tx"><b>${esc(x.name||'未填稱呼')}${x.appt?`（預約 ${esc(x.appt)}）`:''}</b><span class="small">${esc(x.date)}・${esc(x.shape)}</span>${(x.extra||[]).map(u=>`<img src="${esc(u)}" alt="" style="width:36px;height:36px">`).join('')}</div><button data-v="${esc(x.id)}">看</button><button data-d="${esc(x.id)}">刪除</button></div>`).join(''):'<p class="small">還沒有紀錄。</p>';
+ $('hist').innerHTML=a.length?a.map(x=>`<div class="it">${x.thumb?`<img src="${esc(x.thumb)}" alt="">`:''}<div class="tx"><b>${esc(x.name||'未填稱呼')}${x.appt?`（預約 ${esc(x.appt)}）`:''}</b><span class="small">${esc(x.date)}・${esc(x.shape)}</span>${(x.extra||[]).map(u=>`<img src="${esc(u)}" alt="" style="width:36px;height:36px">`).join('')}</div>${x.signId?`<button data-s="${esc(x.signId)}">簽署圖</button>`:''}<button data-v="${esc(x.id)}">看</button><button data-d="${esc(x.id)}">刪除</button></div>`).join(''):'<p class="small">還沒有紀錄。</p>';
 }
 $('hist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=loadRec();
+ if(b.dataset.s){signGet(b.dataset.s).then(d=>{if(d)showImg(d);else $('copied').textContent='找不到這張簽署圖'});return}
  if(b.dataset.v){const x=a.find(r=>r.id===b.dataset.v);if(x){$('who').value=x.name||'';$('appt').value=x.appt||'';renderLooks();$('sum').textContent=x.summary;$('sum').scrollIntoView({behavior:'smooth',block:'center'})}}
  if(b.dataset.d){if(b.dataset.c){try{localStorage.setItem(RK,JSON.stringify(a.filter(r=>r.id!==b.dataset.d)))}catch{}renderRec()}else{b.dataset.c='1';b.textContent='確定刪除'}}};
 $('save').onclick=()=>{
  let thumb='';try{const t=document.createElement('canvas'),k=160/Math.max(cv.width,cv.height);t.width=Math.round(cv.width*k);t.height=Math.round(cv.height*k);t.getContext('2d').drawImage(cv,0,0,t.width,t.height);thumb=t.toDataURL('image/jpeg',.7)}catch{}
  const a=loadRec(),sh=SHAPES.find(s=>s.id===S.shape);
- a.unshift({id:String(Date.now()),name:$('who').value.trim(),appt:$('appt').value,date:new Date().toLocaleString('zh-TW',{hour12:false}),shape:sh.name,extra:Object.entries(shots).filter(([k])=>k!=='front').map(([,c])=>{const t=fitCanvas(c,c.width,c.height,200);return t.toDataURL('image/jpeg',.6)}),summary:$('sum').textContent,thumb});
+ a.unshift({id:String(Date.now()),name:$('who').value.trim(),appt:$('appt').value,date:new Date().toLocaleString('zh-TW',{hour12:false}),shape:sh.name,extra:Object.entries(shots).filter(([k])=>k!=='front').map(([,c])=>{const t=fitCanvas(c,c.width,c.height,200);return t.toDataURL('image/jpeg',.6)}),summary:$('sum').textContent,thumb,final:S.final||null,signId:pendingSign?'s'+Date.now():null});
+ if(pendingSign&&a[0].signId){signPut(a[0].signId,pendingSign).catch(()=>{});pendingSign=null;$('signThumb').hidden=true}
  try{localStorage.setItem(RK,JSON.stringify(a.slice(0,60)));$('copied').textContent='已儲存'}catch{$('copied').textContent='手機空間不足或瀏覽器不允許儲存'}
  renderRec();
 };
@@ -3704,8 +4117,178 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst
 $('installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('installBtn').hidden=true};
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 renderRec();renderLooks();
-const start=d=>{if(d&&typeof d==='object'&&'shape' in d)Object.assign(S,d,{compare:false});update()};
+const start=d=>{if(d&&typeof d==='object'&&'shape' in d)Object.assign(S,d,{compare:false,_thShape:d.shape});update()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+// ---------- 客人簽署（連結裡帶內容，不需要伺服器） ----------
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+async function packSign(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));
+ if(window.CompressionStream){try{const st=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));return'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}catch(e){}}
+ return'p'+b64u(raw)}
+async function unpackSign(t){const u=unb64u(t.slice(1));let raw=u;
+ if(t[0]==='z'){if(!window.DecompressionStream)throw new Error('old');const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));raw=new Uint8Array(await new Response(st).arrayBuffer())}
+ return JSON.parse(new TextDecoder().decode(raw))}
+async function signLink(){ // 內容和預設一樣就只放代號，網址比較短
+ const st=S.final?S.final.set:Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]])),lb=lookLabel({set:st}),pre=docText('pre'),cs=docText('consent');
+ const id='k'+Date.now().toString(36),o={k:id,n:$('who').value.trim(),d:$('appt').value||new Date().toLocaleDateString('zh-TW'),s:lb.name,l:lb.line,p:pre===DOC_DEF.pre?1:pre,c:cs===DOC_DEF.consent?1:cs,m:dimsPack()};
+ try{const t=tryOnShot(),dm=dimsShot();await snapPut({id,at:Date.now(),n:o.n,d:o.d,s:o.s,l:o.l,m:o.m,img:t?t.toDataURL('image/jpeg',.8):null,dimg:dm?dm.toDataURL('image/jpeg',.85):null})}catch(e){} // 試戴圖留在紋眉師手機，收到簽署圖時合併
+ return location.origin+location.pathname+'#sign='+await packSign(o)}
+$('sendSign').onclick=async()=>{
+ let url;try{url=await signLink()}catch(e){$('docMsg').textContent='連結產生失敗';return}
+ const who=$('who').value.trim(),text=`【紋眉前確認與同意書】\n${who?who+' 您好，':''}紋眉前請點下面的連結，看完注意事項後逐條勾選、用手指簽名，最後按「完成並回傳」用 LINE 傳回給我：\n${url}`;
+ try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{})}catch(e){}
+ try{if(navigator.share){await navigator.share({text});$('docMsg').textContent='已打開分享選單（連結也已複製）。';return}}catch(e){if(e.name==='AbortError')return}
+ location.href='https://line.me/R/share?text='+encodeURIComponent(text);$('docMsg').textContent='已複製連結，也打開 LINE 分享。'};
+// 收到客人回傳的簽署圖：存進這次諮詢紀錄
+let pendingSign=null;
+let rawSign=null;
+async function remakeFull(){if(!rawSign)return;const a=await snapAll().catch(()=>[]),sn=a.find(s=>s.id===$('signSnap').value)||null;
+ try{const c=await composeSigned(rawSign,sn),f=fitCanvas(c,c.width,c.height,2000);pendingSign=f.toDataURL('image/jpeg',.8);$('signThumb').src=pendingSign;$('signThumb').hidden=false;$('sendFull').hidden=false;
+  $('docMsg').textContent=sn?'已合成完整版（左邊簽署內容，右邊試戴圖和尺寸）。按上面「儲存這次諮詢」會一起存進紀錄。':'找不到對應的試戴，只存簽署圖。'}catch(err){$('docMsg').textContent='合成失敗，請換一張圖'}}
+$('signFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const im=await blobImg(f),c=fitCanvas(im,im.width,im.height,2400);rawSign=c.toDataURL('image/jpeg',.85);await snapList();await remakeFull()}catch(err){$('docMsg').textContent='這張圖讀不到，請換一張'}e.target.value=''};
+$('signSnap').onchange=remakeFull;
+$('sendFull').onclick=()=>{if(!pendingSign)return;shareOut('full',async()=>{const i=await new Promise(ok=>{const m=new Image();m.onload=()=>ok(m);m.src=pendingSign});const c=fitCanvas(i,i.width,i.height,2000);return toFile(c,'紋眉同意書-完整版')},`【紋眉同意書・完整版】\n${$('who').value.trim()?$('who').value.trim()+' 您好，':''}這是你簽好的同意書，右邊附上確認的眉形試戴和尺寸，請留存。`)};
+snapList().catch(()=>{});
+function signDB(){return new Promise((ok,no)=>{const r=indexedDB.open('brow-signs',2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('signs'))db.createObjectStore('signs',{keyPath:'id'});if(!db.objectStoreNames.contains('snaps'))db.createObjectStore('snaps',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function signPut(id,data){const db=await signDB();await new Promise((ok,no)=>{const t=db.transaction('signs','readwrite');t.objectStore('signs').put({id,data});t.oncomplete=ok;t.onerror=()=>no(t.error)});db.close()}
+async function signGet(id){const db=await signDB();const v=await new Promise(ok=>{const q=db.transaction('signs').objectStore('signs').get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)});db.close();return v&&v.data}
+function dimsPack(){ // 簽署連結裡放的尺寸（純文字，網址不會太長）
+ if(!G||!LM)return null;const st=S.final?S.final.set:null;
+ return withSet(st,()=>{const d=browDims(),m=slideMM();if(!d||!m)return null;const c=origCmp(m);
+  return{g:d.gap.toFixed(1),r:dimRows(d),w:[(S.th??6.5).toFixed(1),m.wPeak.toFixed(1),m.wTail.toFixed(1)],c:c?c.join('、'):CMP_NONE,cal:d.cal?1:0}})}
+function dimsPanel(x,x0,y0,w,m,dry){ // 右側尺寸表；dry=true 只量高度
+ let y=y0;const L=(t,font,col,dy,xx)=>{y+=dy;if(!dry){x.font=font;x.fillStyle=col;x.fillText(t,xx??x0,y)}};
+ L('選定眉形尺寸（mm，估算）','700 26px "Noto Sans TC",sans-serif','#2a1c15',34);
+ if(!m){L('這次沒有尺寸資料','20px "Noto Sans TC",sans-serif','#6f5d53',34);return y-y0}
+ L(`兩眉頭間距 ${m.g}`,'700 21px "Noto Sans TC",sans-serif','#2a1c15',40);
+ L('畫面左眉','700 19px "Noto Sans TC",sans-serif','#2a1c15',0,x0+w*.46);L('畫面右眉','700 19px "Noto Sans TC",sans-serif','#2a1c15',0,x0+w*.73);
+ for(const [t,a,b] of m.r){y+=33;if(!dry){x.strokeStyle='#eadfd8';x.lineWidth=1;x.beginPath();x.moveTo(x0,y-24);x.lineTo(x0+w,y-24);x.stroke();
+  x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';x.fillText(t,x0,y);x.fillStyle='#2a1c15';x.fillText(a,x0+w*.46,y,w*.26);x.fillText(b,x0+w*.73,y,w*.27)}}
+ y+=14;const mm=document.createElement('canvas').getContext('2d');mm.font='19px "Noto Sans TC",sans-serif';
+ for(const t of wrapW(dry?mm:(x.font='19px "Noto Sans TC",sans-serif',x),'和原眉比：'+m.c,w))L(t,'19px "Noto Sans TC",sans-serif','#7a3a55',30);
+ y+=8;for(const t of wrapW(mm,(m.cal?'已用兩眼內眼角實測距離校正。':'依黑眼球直徑約 11.7 mm 換算。')+'實際以尺量為準；試戴是模擬效果，實際成果因膚質而異。',w))L(t,'16px "Noto Sans TC",sans-serif','#8a776c',24);
+ return y-y0}
+function tryOnShot(){ // 紋眉師端：選定眉形的試戴圖（以臉為中心裁切）
+ if(!img||!G||!LM)return null;const st=S.final?S.final.set:null;
+ return withSet(st,()=>{const sn=snapNoGuide(1200),k=sn.width/cv.width,fx=(LM.cheekA.x+LM.cheekB.x)/2*k,fy=(LM.top.y*.55+LM.chin.y*.45)*k;
+  let sw=Math.min(sn.width,G.W*k*1.3),sh=Math.min(sn.height,sw*1.2);sw=Math.min(sw,sh/1.2);const sx=Math.max(0,Math.min(sn.width-sw,fx-sw/2)),sy=Math.max(0,Math.min(sn.height-sh,fy-sh/2));
+  const c=document.createElement('canvas');c.width=640;c.height=Math.round(640*sh/sw);c.getContext('2d').drawImage(sn,sx,sy,sw,sh,0,0,c.width,c.height);return c})}
+async function snapPut(o){const db=await signDB();await new Promise((ok,no)=>{const t=db.transaction('snaps','readwrite');t.objectStore('snaps').put(o);t.oncomplete=ok;t.onerror=()=>no(t.error)});db.close()}
+async function snapAll(){const db=await signDB();const v=await new Promise(ok=>{const q=db.transaction('snaps').objectStore('snaps').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])});db.close();return v.sort((a,b)=>b.at-a.at)}
+async function snapList(){ // 收到簽署圖時選對應的那一次
+ const a=await snapAll().catch(()=>[]),who=$('who').value.trim(),sel=$('signSnap');
+ sel.innerHTML=a.length?a.slice(0,30).map(s=>`<option value="${esc(s.id)}">${esc(s.n||'未填姓名')}・${esc(s.d)}・${esc(s.s)}</option>`).join(''):'<option value="">（還沒傳過簽署連結）</option>';
+ const hit=a.find(s=>who&&s.n===who);if(hit)sel.value=hit.id;return a}
+async function composeSigned(signedSrc,snap){ // 左：客人勾選的條文；右上：尺寸標註圖，下面尺寸表，再下面客人簽名
+ const si=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=signedSrc});
+ const two=si.width/si.height>.6,sc=two?si.width/1540:si.width/900,LW=900,lh=Math.round(si.height/sc),RW=700,pad=30,tw=RW-pad*2;
+ const load=src=>src?new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src}):Promise.resolve(null);
+ const di=await load(snap&&(snap.dimg||snap.img)),dh=di?Math.round(tw*di.height/di.width):0,mx=document.createElement('canvas').getContext('2d');
+ const sigH=two?Math.round(SIGB*tw/580):0,rh=pad+50+(di?dh+20:0)+70+dimsPanel(mx,0,0,tw,snap&&snap.m,true)+30+sigH+60,H=Math.max(lh,rh);
+ const c=document.createElement('canvas');c.width=LW+RW;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fffaf6';x.fillRect(0,0,c.width,H);x.drawImage(si,0,0,900*sc,si.height,0,0,LW,lh);x.fillStyle='#3a2319';x.fillRect(LW,0,RW,130);
+ x.fillStyle='#eadfd8';x.fillRect(LW,130,2,H-130);
+ let y=130+pad+28;x.fillStyle='#2a1c15';x.font='700 26px "Noto Sans TC",sans-serif';x.fillText('尺寸標註（mm，估算）',LW+pad,y);y+=16;
+ if(di){x.drawImage(di,LW+pad,y,tw,dh);x.strokeStyle='#9b2f5a';x.lineWidth=3;x.strokeRect(LW+pad,y,tw,dh);y+=dh+12}
+ x.font='700 22px "Noto Sans TC",sans-serif';x.fillStyle='#2a1c15';x.fillText(`眉形：${snap?snap.s:''}`,LW+pad,y+24);x.font='17px "Noto Sans TC",sans-serif';x.fillStyle='#6f5d53';
+ for(const t of wrapW(x,snap?snap.l||'':'',tw).slice(0,2)){y+=26;x.fillText(t,LW+pad,y+24)}y+=36;
+ y+=dimsPanel(x,LW+pad,y,tw,snap&&snap.m,false)+20;
+ if(two){ // 從客人的圖找簽名框（淺棕色的框線），裁出簽名區
+  let sy=(si.height/sc-SIGB-50)*sc;try{const cw=Math.round(580*sc),t=document.createElement('canvas');t.width=cw;t.height=si.height;const tx=t.getContext('2d');tx.drawImage(si,930*sc,0,cw,si.height,0,0,cw,si.height);
+   const d=tx.getImageData(0,0,cw,si.height).data;for(let yy=Math.round(300*sc);yy<si.height;yy++){let n=0;for(let xx=0;xx<cw;xx+=2){const i=(yy*cw+xx)*4;if(Math.abs(d[i]-176)<30&&Math.abs(d[i+1]-136)<30&&Math.abs(d[i+2]-111)<30)n++}
+    if(n>cw/2*.5){sy=yy-44*sc;break}}t.width=1}catch(e){}
+  x.drawImage(si,900*sc,sy,640*sc,SIGB*sc,LW+pad-30*tw/580,y,640*tw/580,sigH)}
+ x.font='17px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('左欄和簽名由客人本人完成；右欄尺寸標註由紋眉師合併。',LW+pad,H-26);return c}
+function dimsSchematic(x,x0,y0,w,m,dry){ // 客人端沒有照片：畫一張尺寸標註示意圖
+ const H=280;if(dry||!m)return m?H:0;const cx=x0+w/2,rv=(lab,i)=>{const r=m.r.find(q=>q[0]===lab);return r?r[i]:''};
+ x.save();x.fillStyle='#f6efe9';x.fillRect(x0,y0,w,H);x.strokeStyle='#d8c6bb';x.lineWidth=2;x.strokeRect(x0,y0,w,H);
+ x.setLineDash([6,6]);x.strokeStyle='#c9b4a8';x.beginPath();x.moveTo(cx,y0+20);x.lineTo(cx,y0+H-20);x.stroke();x.setLineDash([]);
+ const arrow=(ax,ay,bx,by,col)=>{x.strokeStyle=col;x.fillStyle=col;x.lineWidth=2;x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();
+  for(const [px,py,qx,qy] of [[ax,ay,bx,by],[bx,by,ax,ay]]){const a=Math.atan2(py-qy,px-qx);x.beginPath();x.moveTo(px,py);x.lineTo(px-9*Math.cos(a-.45),py-9*Math.sin(a-.45));x.lineTo(px-9*Math.cos(a+.45),py-9*Math.sin(a+.45));x.fill()}};
+ const tag=(t,px,py,col)=>{x.font='700 17px "Noto Sans TC",sans-serif';const tw=x.measureText(t).width+10;x.fillStyle='rgba(255,255,255,.92)';x.fillRect(px-tw/2,py-12,tw,24);x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';x.fillText(t,px,py);x.textAlign='left';x.textBaseline='alphabetic'};
+ for(const [sg,i] of [[-1,1],[1,2]]){
+  const hx=cx+sg*w*.07,px=cx+sg*w*.29,tx=cx+sg*w*.45,hy=y0+128,py=y0+100,ty=y0+130,ey=y0+205,ex=cx+sg*w*.26;
+  x.fillStyle='rgba(110,72,52,.55)';x.beginPath();x.moveTo(hx,hy-12);x.quadraticCurveTo(cx+sg*w*.18,py-16,px,py-8);x.quadraticCurveTo(cx+sg*w*.38,py-4,tx,ty-2);
+  x.quadraticCurveTo(cx+sg*w*.38,py+10,px,py+8);x.quadraticCurveTo(cx+sg*w*.18,py+2,hx,hy+12);x.closePath();x.fill();
+  x.strokeStyle='#5b4a40';x.lineWidth=2;x.beginPath();x.ellipse(ex,ey,w*.12,16,0,0,7);x.stroke();x.fillStyle='#5b4a40';x.beginPath();x.arc(ex,ey,11,0,7);x.fill();
+  arrow(cx,hy+30,hx,hy+30,'#1d4ed8');tag(rv('眉頭距中線',i),(cx+hx)/2,hy+50,'#1d4ed8');
+  arrow(hx,y0+48,tx,y0+48,'#7c3aed');tag('長 '+rv('眉毛全長',i),(hx+tx)/2,y0+34,'#7c3aed');
+  const ix=cx+sg*w*.14;arrow(ix,hy+14,ix,ey-2,'#0f766e');tag(rv('眉頭下緣→內眼角',i),ix,(hy+ey)/2+14,'#0f766e');
+  arrow(px,py+10,px,ey-16,'#0f766e');tag(rv('眉峰下緣→上眼皮',i),px,(py+ey)/2+6,'#0f766e');
+  tag('峰粗 '+rv('眉峰粗細',i),px,py-30,'#9b2f5a')}
+ x.font='15px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('示意圖（單位 mm），實際位置以紋眉師標示為準',x0+10,y0+H-10);x.restore();return H}
+function dimsShot(){ // 紋眉師端：尺寸標註圖（眉毛和眼睛那一條）
+ if(!img||!G||!LM)return null;const st=S.final?S.final.set:null;
+ return withSet(st,()=>{const keep=[S.dims,S.trim,S.showGl,S.heal];S.dims=true;S.trim=false;S.showGl=false;S.heal='';const dn=snapNoGuide(1600);[S.dims,S.trim,S.showGl,S.heal]=keep;draw();
+  const k=dn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*k,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*k,bw2=Math.min(dn.width,G.W*k*1.1),bh2=bw2*.56;
+  const sx2=Math.max(0,Math.min(dn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(dn.height-bh2,by-bh2*.42)),c=document.createElement('canvas');c.width=640;c.height=Math.round(640*bh2/bw2);
+  c.getContext('2d').drawImage(dn,sx2,sy2,bw2,bh2,0,0,c.width,c.height);return c})}
+function showImg(src){const d=document.createElement('div');d.className='imgview';d.innerHTML=`<img src="${src}" alt="簽署圖"><button>關閉</button>`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+// 客人端簽署頁
+function signRender(o){
+ const pre=o.p===1?DOC_DEF.pre:String(o.p||''),cs=o.c===1?DOC_DEF.consent:String(o.c||'');
+ const secs=[];for(const ln of pre.split('\n')){if(ln.startsWith('■'))secs.push({h:ln.slice(1).trim(),b:[]});else if(ln.trim()){if(!secs.length)secs.push({h:'注意事項',b:[]});secs[secs.length-1].b.push(ln)}}
+ const OPT=/不同意請|可不勾|選填/,items=cs.split('\n').filter(l=>l.trim()).map(l=>{const t=l.replace(/^□\s*/,'');return{t:t.replace(/（不同意請[^）]*）/,'（不同意可以不勾）'),opt:OPT.test(t)}});
+ const P=$('signPage');P.hidden=false;document.body.classList.add('signing');window.scrollTo(0,0);
+ P.innerHTML=`<h1>紋眉前確認與同意書</h1>
+ <p class="small">請慢慢看完，每一段都勾選「我已閱讀」，同意書逐條勾選，最後用手指簽名。簽名由你本人完成。這個頁面不會上傳或保存你的資料，只會產生一張圖讓你傳回給紋眉師。</p>
+ <div class="sbox"><label>姓名<input id="sgName" value="${esc(o.n||'')}" placeholder="請填姓名"></label><p>日期：${esc(o.d||'')}</p><p>選定眉形：<b>${esc(o.s||'')}</b><br><span class="small">${esc(o.l||'')}</span></p></div>
+ ${o.m?`<h2>選定眉形尺寸（mm，估算）</h2><div class="sbox"><canvas id="sgSch" style="width:100%;display:block;margin-bottom:6px"></canvas><p><b>兩眉頭間距 ${esc(o.m.g)}</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${o.m.r.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p class="small" style="color:#7a3a55">和原眉比：${esc(o.m.c)}</p><p class="small">${o.m.cal?'已用兩眼內眼角實測距離校正。':'依黑眼球直徑約 11.7 mm 換算。'}實際以尺量為準。試戴圖在紋眉師那邊，收到你的簽名後會合併成完整版。</p></div>`:''}
+ <h2>紋眉前注意事項</h2>
+ ${secs.map((s,i)=>`<div class="sbox${/請先了解|請先看/.test(s.h)?' hi':''}"><h3>${esc(s.h)}</h3>${s.b.map(t=>`<p>${esc(t)}</p>`).join('')}<label class="ck"><input type="checkbox" class="sgck">我已閱讀並了解這一段</label></div>`).join('')}
+ <h2>同意書</h2><div class="sbox">${items.map((it,i)=>`<label class="ck"><input type="checkbox" class="${it.opt?'sgopt':'sgck'}" data-i="${i}">${esc(it.t)}</label>`).join('')}</div>
+ <h2>簽名</h2><canvas id="sgPad"></canvas><div class="row"><button id="sgClear">清除重簽</button></div>
+ <h2>簽署時間</h2><div class="sbox sgtime">中華民國 <input id="sgY" inputmode="numeric" maxlength="3" placeholder="115"> 年 <input id="sgM" inputmode="numeric" maxlength="2"> 月 <input id="sgD" inputmode="numeric" maxlength="2"> 日 <input id="sgH" inputmode="numeric" maxlength="2"> 時 <input id="sgN" inputmode="numeric" maxlength="2"> 分
+  <div class="row"><button id="sgNow">填入現在時間</button></div><p class="small">請自己填寫簽署的日期和時間（時用 24 小時制，例如下午 3 點填 15）。</p></div>
+ <div class="row"><button class="pri" id="sgDone" disabled>完成並回傳</button></div><p class="small" id="sgMsg">還有項目沒勾選或還沒簽名。</p>
+ <p class="small">一般參考，非醫療建議。有疑問請先詢問紋眉師或醫師。</p>`;
+ if(o.m&&$('sgSch')){const sc=$('sgSch');sc.width=580;sc.height=280;try{dimsSchematic(sc.getContext('2d'),0,0,580,o.m,false)}catch(e){sc.remove()}}
+ const pad=$('sgPad'),dpr=Math.min(3,window.devicePixelRatio||1),W=Math.min(P.clientWidth||360,680);pad.style.width=W+'px';pad.style.height='200px';pad.width=W*dpr;pad.height=200*dpr;
+ const g=pad.getContext('2d');g.scale(dpr,dpr);g.lineWidth=3;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#1c1c1c';let drawing=false,inked=0;
+ const pos=e=>{const r=pad.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+ pad.onpointerdown=e=>{drawing=true;pad.setPointerCapture&&pad.setPointerCapture(e.pointerId);const p=pos(e);g.beginPath();g.moveTo(p.x,p.y);e.preventDefault()};
+ pad.onpointermove=e=>{if(!drawing)return;const p=pos(e);g.lineTo(p.x,p.y);g.stroke();inked++;e.preventDefault();check()};
+ pad.onpointerup=pad.onpointercancel=()=>{drawing=false;check()};
+ $('sgClear').onclick=()=>{g.clearRect(0,0,pad.width,pad.height);inked=0;check()};
+ const cks=[...P.querySelectorAll('.sgck')],TF=[['sgY',100,200],['sgM',1,12],['sgD',1,31],['sgH',0,23],['sgN',0,59]];
+ const tv=()=>TF.map(([id,lo,hi])=>{const t=$(id).value.trim(),v=+t;return t!==''&&/^\d+$/.test(t)&&v>=lo&&v<=hi?v:null});
+ $('sgNow').onclick=()=>{const n=new Date();[n.getFullYear()-1911,n.getMonth()+1,n.getDate(),n.getHours(),n.getMinutes()].forEach((v,i)=>$(TF[i][0]).value=v);check()};
+ TF.forEach(([id])=>$(id).oninput=()=>check());
+ function check(){const tOk=tv().every(v=>v!==null),ok=cks.every(c=>c.checked)&&inked>8&&$('sgName').value.trim()&&tOk;$('sgDone').disabled=!ok;$('sgMsg').textContent=ok?'都完成了，可以按「完成並回傳」。':'還有項目沒勾選、沒填姓名、沒簽名，或簽署時間沒填完整。'}
+ cks.forEach(c=>c.onchange=check);P.querySelectorAll('.sgopt').forEach(c=>c.onchange=check);$('sgName').oninput=check;
+ $('sgDone').onclick=async()=>{const name=$('sgName').value.trim(),[ty,tm,td,th,tn]=tv(),at=`中華民國 ${ty} 年 ${tm} 月 ${td} 日 ${String(th).padStart(2,'0')} 時 ${String(tn).padStart(2,'0')} 分`,st=[...P.querySelectorAll('.sgck,.sgopt')].reduce((m,c)=>(m[+c.dataset.i]=c.checked,m),{}),c=signCard(o,secs,items.map((it,i)=>({t:it.t,ok:it.opt?!!st[i]:true})),name,pad,at);
+  const f=await toFile(c,'紋眉同意書-已簽署'),text=`【紋眉同意書・已簽署】\n${name}已閱讀紋眉前注意事項並完成簽署。\n眉形：${o.s||''}\n簽署時間：${at}`;
+  try{if(navigator.canShare&&navigator.canShare({files:[f.file]})){await navigator.share({files:[f.file],text});$('sgMsg').textContent='已打開分享選單，請選 LINE 傳給紋眉師。';return}}catch(e){if(e.name==='AbortError')return}
+  shareCanvas(c,'紋眉同意書-已簽署');$('sgMsg').textContent='已存圖。請到 LINE 從相簿把這張圖傳給紋眉師。'};
+}
+const SIGB=300; // 右欄底部簽名區高度（紋眉師合成時會照這個位置裁簽名）
+function signCard(o,secs,items,name,pad,at){ // 簽署完成圖：左欄條文和勾選；右欄尺寸標註、尺寸表、簽名
+ const W=900,m=document.createElement('canvas').getContext('2d'),rows=[],fB='21px "Noto Sans TC",sans-serif',fH='700 24px "Noto Sans TC",sans-serif',two=!!o.m;
+ rows.push(['f',`姓名：${name}`],['f',`日期：${o.d||''}`],['f',`選定眉形：${o.s||''}`]);m.font='18px "Noto Sans TC",sans-serif';for(const t of wrapW(m,o.l||'',W-80))rows.push(['s',t]);
+ rows.push(['t','紋眉前注意事項']);
+ for(const s of secs){m.font=fH;rows.push(['h',s.h]);m.font=fB;for(const b of s.b)wrapW(m,b,W-90).forEach((q,i)=>rows.push([i?'c':'b',q]));rows.push(['ok','☑ 已閱讀並了解這一段'])}
+ rows.push(['t','同意書']);m.font=fB;for(const it of items)wrapW(m,(it.ok?'☑ ':'☐ 未勾選：')+it.t,W-90).forEach((q,i)=>rows.push([i?'c':(it.ok?'ok':'no'),q]));
+ const lh={f:38,s:28,t:58,h:44,b:31,c:31,ok:36,no:36},top=130,RW=two?640:0,rw=RW-60;
+ const leftH=top+30+rows.reduce((a,r)=>a+lh[r[0]],0)+(two?0:SIGB)+70,rightH=two?top+30+dimsSchematic(m,0,0,rw,o.m,true)+20+dimsPanel(m,0,0,rw,o.m,true)+30+SIGB+50:0;
+ const H=Math.max(leftH,rightH),c=document.createElement('canvas');c.width=W+RW;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fffaf6';x.fillRect(0,0,W+RW,H);x.fillStyle='#3a2319';x.fillRect(0,0,W+RW,top);
+ x.fillStyle='#fff';x.font='900 44px "Noto Sans TC",sans-serif';x.fillText('紋眉同意書（已簽署）',36,70);
+ x.font='21px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText('由客人本人在自己的手機上勾選和簽名',38,108);
+ let y=top+30;for(const [t,s2] of rows){y+=lh[t];
+  x.fillStyle=t==='t'?'#2a1c15':t==='h'?'#7a3a55':t==='ok'?'#1f7a4d':t==='no'?'#a0522d':t==='s'?'#6f5d53':'#3a2a22';
+  x.font=t==='t'?'700 28px "Noto Sans TC",sans-serif':t==='h'?fH:t==='f'?'700 23px "Noto Sans TC",sans-serif':t==='s'?'18px "Noto Sans TC",sans-serif':(t==='ok'||t==='no')?'700 21px "Noto Sans TC",sans-serif':fB;
+  x.fillText(s2,t==='c'?62:36,y-9)}
+ const sig=(sx,sy,sw)=>{ // 簽名區：標題、簽名框、簽署時間，高度 SIGB
+  x.fillStyle='#2a1c15';x.font='700 24px "Noto Sans TC",sans-serif';x.fillText('客人簽名：',sx,sy+30);x.strokeStyle='#b0886f';x.lineWidth=3;x.strokeRect(sx,sy+44,sw,170);
+  const k=Math.min((sw-20)/pad.width,150/pad.height);x.drawImage(pad,sx+10,sy+54,pad.width*k,pad.height*k);
+  x.font='21px "Noto Sans TC",sans-serif';x.fillStyle='#2a1c15';x.fillText(`簽署時間：${at}`,sx,sy+250)};
+ if(two){x.fillStyle='#eadfd8';x.fillRect(W,top,2,H-top);let ry=top+30;
+  x.fillStyle='#2a1c15';x.font='700 26px "Noto Sans TC",sans-serif';x.fillText('尺寸標註',W+30,ry);ry+=14;
+  ry+=dimsSchematic(x,W+30,ry,rw,o.m,false)+10;ry+=dimsPanel(x,W+30,ry,rw,o.m,false)+20;sig(W+30,ry,rw)}
+ else sig(36,H-SIGB-60,W-72);
+ x.font='17px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('一般參考，非醫療建議。範本僅供參考，請依店家做法與當地規定修改。',36,H-26);return c}
+async function openSign(){const t=location.hash.slice(6);try{signRender(await unpackSign(t))}catch(e){console.error('sign',e);const P=$('signPage');P.hidden=false;document.body.classList.add('signing');P.innerHTML=`<h1>紋眉前確認與同意書</h1><p>${e.message==='old'?'這支手機的瀏覽器版本太舊，打不開這個連結。請更新系統，或用 Safari、Chrome 打開。':'連結不完整，請紋眉師重新傳一次。'}</p>`}}
+if(String(location.hash||'').startsWith('#sign='))openSign();
 }
 </script>
 </body>
