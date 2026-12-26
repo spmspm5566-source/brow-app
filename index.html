@@ -74,6 +74,15 @@ main{padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 .stage{display:grid;gap:10px}
 .cv{position:relative;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.row button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row button[aria-pressed=true]::before{content:'✓ '}
+.viewtag{position:absolute;top:8px;right:8px;max-width:70%;background:rgba(20,12,9,.72);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:999px;z-index:2;pointer-events:none}
+.cv.cropping .viewtag{display:none}
+.croptools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;justify-content:flex-end;z-index:3}
+.croptools button{min-height:44px;padding:8px 14px;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.croptools #cSmall,.croptools #cBig{min-width:48px;font-size:22px;font-weight:700}
+.cv.cropping .msg{inset:10px 10px auto 10px}
+.msg:empty{display:none}
 .msg{position:absolute;inset:auto 10px 10px 10px;background:rgba(20,12,9,.82);color:#fff;padding:8px 12px;border-radius:10px;font-size:14px}
 .msg:empty{display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -153,7 +162,7 @@ body.signing>*:not(#signPage){display:none!important}
 <main>
 <div class="stage">
   <div class="pinbox">
-  <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="msg" id="msg"></div></div>
+  <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="viewtag" id="viewTag" hidden></div><div class="msg" id="msg"></div><div class="croptools" id="cropTools" hidden><button id="cSmall" aria-label="框縮小">－</button><button id="cBig" aria-label="框放大">＋</button><button id="cWhole">用整張</button><button class="pri" id="cOk">確定裁切</button></div></div>
   <div class="quick"><label class="qsel">眉形<div class="chips" id="qShape"></div></label><button id="b3d" class="pri">3D 轉角度看</button></div>
   </div>
   <div class="row">
@@ -2862,7 +2871,7 @@ const sendDoc=k=>shareOut('doc'+k,async()=>toFile(docCard(k),DOC_T[k]),docShareT
 $('sendPre').onclick=()=>sendDoc('pre');$('sendPost').onclick=()=>sendDoc('post');$('sendConsent').onclick=()=>sendDoc('consent');
 $('shotConsent').onclick=()=>shareCanvas(docCard('consent'),'紋眉同意書');
 const preAppend=()=>$('attachPre').checked?'\n\n'+docShareText('pre').replace(/^【紋眉前注意事項】\n[^\n]*\n/,'【紋眉前注意事項】\n'):'';
-tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');tog('bCompare','compare');tog('bTrim','trim');tog('bDims','dims');$('heal').onchange=e=>{S.heal=e.target.value;update()};$('calib').oninput=e=>{S.calib=e.target.value;update()};
+tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');for(const [id,key] of [['bCompare','compare'],['bTrim','trim'],['bDims','dims']])$(id).onclick=()=>{const on=!S[key];S.compare=S.trim=S.dims=false;S[key]=on;update()}; // 看原圖、修眉範圍、尺寸標註一次只開一個$('heal').onchange=e=>{S.heal=e.target.value;update()};$('calib').oninput=e=>{S.calib=e.target.value;update()};
 $('copy').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copied').textContent='已複製'},()=>{$('copied').textContent='無法自動複製，請長按上方文字選取'})};
 
 // ---------- 幾何 ----------
@@ -3184,14 +3193,14 @@ async function processImage(c,label){
  try{L=await detectOn(c)}catch(err){console.error(err);$('qc').innerHTML='';startManual('這個環境無法啟動自動辨識。');return}
  showQC(L?quality(L,c):[['bad','照片裡找不到臉：請用正臉、光線充足、眉毛沒被瀏海遮住的照片']],label);
  cropR=L?autoCrop(L,c):clampCrop({x:c.width*.1,y:c.height*.05,w:c.width*.8,h:c.height*.9},c);
- $('rCrop').value=1;$('oCrop').textContent='100%';$('cropBar').hidden=false;
- say('我先框好臉部範圍，可以拖曳調整，再按「確定裁切」');draw();
+ $('rCrop').value=1;$('oCrop').textContent='100%';cropUI(true);
+ say('拖曳框、點別處移框、雙指或＋－縮放，好了按「確定裁切」');draw();
 }
 async function finishCrop(useWhole){
  const r=useWhole?{x:0,y:0,w:cropSrc.width,h:cropSrc.height}:cropR,t=document.createElement('canvas');
  const k=Math.min(1,1200/Math.max(r.w,r.h));t.width=Math.round(r.w*k);t.height=Math.round(r.h*k);
  t.getContext('2d').drawImage(cropSrc,r.x,r.y,r.w,r.h,0,0,t.width,t.height);
- cropR=null;$('cropBar').hidden=true;img=t;cv.width=t.width;cv.height=t.height;say('分析中…');draw();
+ cropR=null;cropUI(false);img=t;cv.width=t.width;cv.height=t.height;say('分析中…');draw();
  let L=null;try{L=await detectOn(t)}catch(e){}
  if(!L){startManual('裁切後找不到臉。');return}
  say('');showQC(quality(L,t),'照片檢查');setFace(L);
@@ -3200,9 +3209,23 @@ $('cropOk').onclick=()=>finishCrop(false);$('cropSkip').onclick=()=>finishCrop(t
 $('rCrop').oninput=e=>{if(!cropR)return;const k=+e.target.value,cx=cropR.x+cropR.w/2,cy=cropR.y+cropR.h/2,w=cropR.base.w*k,h=cropR.base.h*k;
  cropR=clampCrop({x:cx-w/2,y:cy-h/2,w,h,base:cropR.base},cropSrc);$('oCrop').textContent=`${Math.round(k*100)}%`;draw()};
 const cvPt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
-cv.addEventListener('pointerdown',e=>{if(!cropR)return;const p=cvPt(e);drag={p,r:{...cropR}};cv.setPointerCapture(e.pointerId);e.preventDefault()});
-cv.addEventListener('pointermove',e=>{if(!drag||!cropR)return;const p=cvPt(e);cropR=clampCrop({...drag.r,x:drag.r.x+p.x-drag.p.x,y:drag.r.y+p.y-drag.p.y},cropSrc);draw()});
-cv.addEventListener('pointerup',()=>{drag=null});
+// 裁切：浮在照片上的按鈕、點哪裡框就移過去、雙指縮放
+function cropUI(on){$('cropTools').hidden=!on;$('cropBar').hidden=true;const pe=cv.parentElement;if(pe&&pe.classList)pe.classList.toggle('cropping',on);if(cv.style)cv.style.touchAction=on?'none':''}
+function cropScale(k){if(!cropR)return;const b=cropR.base,cur=cropR.w/b.w,n=Math.max(.4,Math.min(2.2,k)),cx=cropR.x+cropR.w/2,cy=cropR.y+cropR.h/2,w=b.w*n,h=b.h*n;
+ cropR=clampCrop({x:cx-w/2,y:cy-h/2,w,h,base:b},cropSrc);$('rCrop').value=Math.min(1.6,n);$('oCrop').textContent=`${Math.round(n*100)}%`;draw()}
+$('cSmall').onclick=()=>cropR&&cropScale(cropR.w/cropR.base.w*.9);$('cBig').onclick=()=>cropR&&cropScale(cropR.w/cropR.base.w*1.1);
+$('cOk').onclick=()=>finishCrop(false);$('cWhole').onclick=()=>finishCrop(true);
+const ptrs=new Map();let pinch=null;
+cv.addEventListener('pointerdown',e=>{if(!cropR)return;const p=cvPt(e);ptrs.set(e.pointerId,p);cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);e.preventDefault();
+ if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:dist(a,b)||1,k:cropR.w/cropR.base.w};drag=null;return}
+ const inBox=p.x>=cropR.x&&p.x<=cropR.x+cropR.w&&p.y>=cropR.y&&p.y<=cropR.y+cropR.h;
+ if(!inBox){cropR=clampCrop({...cropR,x:p.x-cropR.w/2,y:p.y-cropR.h/2},cropSrc);draw()} // 點框外：框移到那裡（例如換成照片裡的另一張臉）
+ drag={p,r:{...cropR}}});
+cv.addEventListener('pointermove',e=>{if(!cropR||!ptrs.has(e.pointerId))return;const p=cvPt(e);ptrs.set(e.pointerId,p);
+ if(pinch&&ptrs.size>=2){const [a,b]=[...ptrs.values()];cropScale(pinch.k*dist(a,b)/pinch.d);return}
+ if(!drag)return;cropR=clampCrop({...drag.r,x:drag.r.x+p.x-drag.p.x,y:drag.r.y+p.y-drag.p.y},cropSrc);draw()});
+const ptrEnd=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null;else if(cropR){const p=[...ptrs.values()][0];drag={p,r:{...cropR}}}};
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
 $('file').onchange=e=>{
  const f=e.target.files[0];if(!f)return;e.target.value='';
  const url=URL.createObjectURL(f),im=new Image();
@@ -3313,7 +3336,7 @@ function renderFaces(){
   faceSet.map(f=>`<figure data-id="${f.id}"${LM&&LM.faceId===f.id?' class="on"':''}><img alt="${FACES[f.face]}示範臉" src="${f.thumb}"><figcaption>${FACES[f.face]}・${EYES[f.eye]}<br>${DEPTH[f.depth]}<br><button data-edit="${f.id}">改標籤</button>${f.bundled?'':`<button data-del="${f.id}">刪除</button>`}</figcaption></figure>`).join('')+'</div><div id="faceEdit"></div>';
 }
 async function startDemo(){
- cropR=null;$('cropBar').hidden=true;$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;
+ cropR=null;cropUI(false);$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;
  if(S.demoKind==='photo'){syncChips('cDk','photo');$('qc').innerHTML='<p class="small">載入真人示範臉中…</p>';try{await loadFaces()}catch(e){console.error(e);facePromise=null}say('');if(!faceSet||!faceSet.length){renderFaces();S.demoKind='draw';syncChips('cDk','draw');say('還沒有真人示範臉，先用程式畫的臉')}}
  refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();
 }
@@ -3855,7 +3878,9 @@ function update(){
  {const sk=!LM?null:LM.src==='demo'?'demo':srcKind;for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
- $('bCompare').textContent=S.compare?'看試戴':'看原圖';
+ {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
+  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉')}if(S.guide&&!S.compare)parts.push('定位線');
+  const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
  const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
  // 分析
