@@ -86,6 +86,19 @@ section{background:var(--card);border:1px solid var(--line);border-radius:14px;p
 h2{font-size:20px;margin:0 0 10px;line-height:1.25}
 h3{font-size:16px;margin:14px 0 6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
+.selgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px}
+.selgrid label{display:block;font-size:14px;font-weight:600;min-width:0}
+.selgrid .chips{margin-top:4px}
+#glMore{display:contents}#glMore[hidden]{display:none}
+.chips select{width:100%;min-height:44px;font:inherit;font-size:16px;font-weight:400;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pinbtn{display:none}
+@media(max-width:899px){
+ main{display:block}main>*{margin-bottom:20px}
+ .stage{display:contents}.stage>*{margin-bottom:10px}
+ .pinbtn{display:inline-flex}
+ body:not(.nopin) .cv{position:sticky;top:env(safe-area-inset-top);z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+ body:not(.nopin) .cv canvas{width:auto;max-width:100%;max-height:42vh;margin:0 auto}
+}
 .chips button{min-height:40px;padding:6px 13px;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .small{font-size:13px;color:var(--soft)}
@@ -159,6 +172,7 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <button id="bCompare" aria-pressed="false">看原圖</button>
     <button id="bGl" aria-pressed="true">顯示眼鏡</button>
     <button id="b3d" class="pri">3D 轉角度看</button>
+    <button id="bPin" class="pinbtn" aria-pressed="true">預覽固定在上方</button>
   </div>
   <p class="small">拍照建議：正臉、平視鏡頭、自然光、瀏海撥開、不戴眼鏡。<b>站遠約一公尺、放大 2 倍拍，光線別太黃或太暗，臉型和膚色會判得比較準。</b></p>
 </div>
@@ -167,8 +181,7 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
 <section>
   <h2>1. 臉部比例分析</h2>
   <div class="grid2" id="stats"></div>
-  <h3>臉型（自動判斷，可手動改）</h3>
-  <div class="chips" id="cFace"></div>
+  <div class="selgrid"><label>臉型（自動判斷，可改）<div class="chips" id="cFace"></div></label></div>
   <ul class="tips small" id="notes"></ul>
 </section>
 
@@ -179,34 +192,26 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
     <label>預約日期<br><input type="date" id="appt" style="font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label>
   </div>
   <p class="small">填了之後，收藏的眉形和諮詢紀錄會依客人和預約日期分組，下次可以叫出來。</p>
-  <h3>膚色深淺 <span class="small" id="skinAuto"></span></h3>
-  <div class="chips" id="cDepth"></div>
-  <h3>冷暖調</h3>
-  <div class="chips" id="cTone"></div>
-  <p class="small">手腕血管偏藍紫多為冷調、偏綠多為暖調；戴銀飾好看偏冷，金飾好看偏暖。</p>
-  <h3>髮色</h3>
-  <div class="chips" id="cHair"></div>
-  <h3>髮型（示範臉用）</h3>
-  <div class="chips" id="cHs"></div>
-  <h3>膚質</h3>
-  <div class="chips" id="cSkin"></div>
-  <h3>原生眉毛</h3>
-  <div class="chips" id="cBrow"></div>
-  <h3>眼睛大小 <span class="small" id="eyeAuto"></span></h3>
-  <div class="chips" id="cEye"></div>
-  <h3>眼皮</h3>
-  <div class="chips" id="cLid"></div>
-  <h3>鼻樑與五官立體度</h3>
-  <div class="chips" id="cNose"></div>
-  <h3>眼鏡（有戴就選鏡框，會疊在照片上一起看）</h3>
-  <div class="chips" id="cGl"></div>
-  <div id="glMore">
-  <h3>鏡框粗細</h3><div class="chips" id="cGlw"></div>
-  <h3>鏡框大小</h3><div class="chips" id="cGls"></div>
-  <h3>鏡框顏色</h3><div class="chips" id="cGlc"></div>
+  <h3>膚色、五官、眼鏡與感覺</h3>
+  <div class="selgrid">
+    <label>客人想呈現的感覺<div class="chips" id="cMood"></div></label>
+    <label>膚色深淺 <span class="small" id="skinAuto"></span><div class="chips" id="cDepth"></div></label>
+    <label>冷暖調<div class="chips" id="cTone"></div></label>
+    <label>髮色<div class="chips" id="cHair"></div></label>
+    <label>膚質<div class="chips" id="cSkin"></div></label>
+    <label>原生眉毛<div class="chips" id="cBrow"></div></label>
+    <label>眼睛大小 <span class="small" id="eyeAuto"></span><div class="chips" id="cEye"></div></label>
+    <label>眼皮<div class="chips" id="cLid"></div></label>
+    <label>鼻樑與立體度<div class="chips" id="cNose"></div></label>
+    <label>髮型（示範臉用）<div class="chips" id="cHs"></div></label>
+    <label>眼鏡<div class="chips" id="cGl"></div></label>
+    <div id="glMore">
+      <label>鏡框粗細<div class="chips" id="cGlw"></div></label>
+      <label>鏡框大小<div class="chips" id="cGls"></div></label>
+      <label>鏡框顏色<div class="chips" id="cGlc"></div></label>
+    </div>
   </div>
-  <h3>客人想呈現的感覺</h3>
-  <div class="chips" id="cMood"></div>
+  <p class="small">冷暖調：手腕血管偏藍紫多為冷調、偏綠多為暖調；戴銀飾好看偏冷，金飾好看偏暖。有戴眼鏡就選鏡框，會疊在照片上一起看。</p>
   <h3>其他</h3>
   <div class="checks">
     <label><input type="checkbox" id="dyeHair">常換髮色</label>
@@ -226,8 +231,7 @@ footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color
 
 <section>
   <h2>4. 微調試戴</h2>
-  <h3>技法效果</h3>
-  <div class="chips" id="cTech"></div>
+  <div class="selgrid"><label>眉形<div class="chips" id="cShape"></div></label><label>技法效果<div class="chips" id="cTech"></div></label></div>
   <label class="sl">粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
   <label class="sl">眉峰高低<input type="range" id="rArch" min="-1" max="1" step="0.05"><output id="oArch"></output></label>
   <label class="sl">眉尾長度<input type="range" id="rLen" min="-1" max="1" step="0.05"><output id="oLen"></output></label>
@@ -2670,12 +2674,15 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 const say=t=>{$('msg').textContent=t||''};
 
 // ---------- 介面 ----------
-function chips(el,map,key,after){
+function chips(el,map,key,after){ // 改成下拉選單，選項少佔空間，改了馬上看到試戴
  const box=$(el);
- box.innerHTML=Object.entries(map).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');
- box.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=isNaN(+b.dataset.k)?b.dataset.k:+b.dataset.k;if(after)after();update()};
+ box.innerHTML=`<select>${Object.entries(map).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`;
+ const set=k=>{S[key]=isNaN(+k)?k:+k;if(after)after();update()};
+ const sel=box.querySelector('select');if(sel)sel.onchange=()=>set(sel.value);
+ box.onclick=e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b.dataset&&b.dataset.k!=null)set(b.dataset.k)};
 }
-function syncChips(el,val){for(const b of $(el).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k==String(val)))}
+function syncChips(el,val){const box=$(el),sel=box.querySelector('select');if(sel){if(sel.value!==String(val))sel.value=String(val==null?'':val);return}
+ for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k==String(val)))}
 chips('cFace',FACES,'face',()=>{S.userShape=false});
 chips('cDepth',DEPTH,'depth',()=>{S.userColor=false});
 chips('cTone',TONE,'tone',()=>{S.userColor=false});
@@ -2698,6 +2705,10 @@ $('dyeHair').onchange=e=>{S.dye=e.target.checked;S.userColor=false;update()};
 $('wantHair').onchange=e=>{S.wantHair=e.target.checked;S.userTech=false;update()};
 $('sw').innerHTML=COLORS.map(c=>`<button data-k="${c.id}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
 $('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.k;S.userColor=true;update()};
+chips('cShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true});
+// 手機上試戴畫面固定在上方（可關）
+{const pin=localStorage.getItem('pin')!=='0';document.body.classList.toggle('nopin',!pin);$('bPin').setAttribute('aria-pressed',String(pin));
+ $('bPin').onclick=()=>{const on=document.body.classList.toggle('nopin');$('bPin').setAttribute('aria-pressed',String(!on));localStorage.setItem('pin',on?'0':'1')}}
 $('recs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.k;S.userShape=true;update()};
 for(const [id,key] of [['rTh','th'],['rArch','arch'],['rLen','len'],['rOp','op']])$(id).oninput=e=>{S[key]=+e.target.value;update()};
 const tog=(id,key)=>{$(id).onclick=()=>{S[key]=!S[key];update()}};
@@ -3434,7 +3445,7 @@ function draw(){
 // ---------- 更新畫面 ----------
 function update(){
  if(LM&&LM.src==='demo'&&LM.sig!==demoKey())refreshDemo();
- for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlc','glc'],['cTech','tech']])syncChips(el,S[k]);
+ for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlc','glc'],['cTech','tech'],['cShape','shape']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);
  $('bCompare').textContent=S.compare?'看試戴':'看原圖';
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
