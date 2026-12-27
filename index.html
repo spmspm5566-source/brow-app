@@ -242,11 +242,6 @@ details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;
     </div>
   </div>
   <p class="small">冷暖調：手腕血管偏藍紫多為冷調、偏綠多為暖調；戴銀飾好看偏冷，金飾好看偏暖。有戴眼鏡就選鏡框，會疊在照片上一起看。</p>
-  <h3>其他</h3>
-  <div class="checks">
-    <label><input type="checkbox" id="dyeHair">常換髮色</label>
-    <label><input type="checkbox" id="wantHair">想要看得到毛流感</label>
-  </div>
 </section>
 
 <section>
@@ -275,6 +270,9 @@ details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;
   <label class="sl">濃淡<input type="range" id="rOp" min="0.3" max="1" step="0.05"><output id="oOp"></output></label>
   <h3>色料</h3>
   <div class="sw" id="sw"></div>
+  <h3>換髮色試戴</h3>
+  <div id="hairTryBox"><div class="sw" id="hsw"></div><p class="small" id="hairTryMsg" style="margin:6px 0 0"></p></div>
+  <p class="small" id="hairTryOff" hidden>程式畫的臉請用上面「客人特徵」裡的「髮色」換。換髮色試戴要用現場照片、相簿照片或真人示範臉。</p>
   <div class="row" style="margin-top:12px"><button class="pri" id="addLook">＋ 加入比較（新增一張）</button><span class="small" id="lookMsg"></span></div>
   <h3>技法與色料建議</h3>
   <ul class="tips" id="tech"></ul>
@@ -2743,11 +2741,14 @@ const TECHS={powder:'霧眉',hair:'飄眉（線條）',combo:'飄霧眉'};
 const COLORS=[
  {id:'ash',name:'灰棕',hex:'#6d625a'},{id:'cool',name:'冷棕',hex:'#5a4738'},{id:'nat',name:'自然棕',hex:'#6b4a33'},
  {id:'caramel',name:'焦糖棕',hex:'#8b5d3b'},{id:'chest',name:'栗棕',hex:'#5c3522'},{id:'dark',name:'深咖',hex:'#3d2b22'},{id:'blackb',name:'黑棕',hex:'#2b211d'}];
+const HAIRTRY=[{id:'orig',name:'原本髮色',hex:''},{id:'black',name:'自然黑',hex:'#1c1614',brow:'blackb'},{id:'dark',name:'深棕',hex:'#3a271d',brow:'dark'},
+ {id:'chest',name:'栗棕',hex:'#5b3424',brow:'chest'},{id:'cool',name:'冷棕',hex:'#4c3e36',brow:'cool'},{id:'ash',name:'霧灰棕',hex:'#6e6560',brow:'ash'},
+ {id:'milk',name:'奶茶棕',hex:'#8c6b55',brow:'nat'},{id:'caramel',name:'焦糖棕',hex:'#8f5a32',brow:'caramel'},{id:'flax',name:'亞麻金',hex:'#b89b74',brow:'ash'},{id:'wine',name:'酒紅',hex:'#5c2230',brow:'chest'}];
 const contraList=()=>CONTRA.filter(([k])=>S.contra&&S.contra[k]).map(([,v])=>v);
 const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
 
 // ---------- 狀態 ----------
-let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,dye:false,wantHair:false,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,heal:'',calib:'',demoKind:'draw',facePick:null};
+let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,heal:'',calib:'',demoKind:'draw',facePick:null};
 let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null,srcKind=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -2782,8 +2783,8 @@ let glcFor=null;const syncGlc=()=>{if(!S.glm||!(S.glc in GLCM[S.glm]))S.glm=matF
 chips('cTech',TECHS,'tech',()=>{S.userTech=true});
 $('contra').innerHTML=CONTRA.map(([k,v])=>`<label><input type="checkbox" data-k="${k}">${v}</label>`).join('');
 $('contra').onchange=e=>{S.contra[e.target.dataset.k]=e.target.checked;update()};
-$('dyeHair').onchange=e=>{S.dye=e.target.checked;S.userColor=false;update()};
-$('wantHair').onchange=e=>{S.wantHair=e.target.checked;S.userTech=false;update()};
+$('hsw').innerHTML=HAIRTRY.map(c=>`<button data-k="${c.id}">${c.hex?`<i style="background:${c.hex}"></i>`:''}${c.name}</button>`).join('');
+$('hsw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hairTry=b.dataset.k;if(S.hairTry!=='orig')S.userColor=false;else if(hairState==='fail')hairState='';update()};
 $('sw').innerHTML=COLORS.map(c=>`<button data-k="${c.id}"><i style="background:${c.hex}"></i>${c.name}</button>`).join('');
 $('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.dataset.k;S.userColor=true;update()};
 chips('cShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true});
@@ -3161,6 +3162,42 @@ cv.addEventListener('click',e=>{
  const L=fromManual(manual);manual=null;say('');setFace(L);
 });
 
+// ---------- 換髮色試戴：MediaPipe 頭髮分割（hair_segmenter.tflite，在手機上算，不上傳） ----------
+let hairSeg=null,hairSegP=null,hairState='',hairMasks=new WeakMap(),hairCache=new WeakMap();
+const hairTryOn=()=>!!(S.hairTry&&S.hairTry!=='orig'&&LM&&!(LM.src==='demo'&&LM.kind!=='photo')&&img&&img.width);
+async function getHairSeg(){
+ if(hairSeg)return hairSeg;
+ if(!hairSegP)hairSegP=(async()=>{const mp=landmarkerMod||await import(new URL('vision_bundle.mjs',location.href).href);
+  const res=await fetch(new URL('hair_segmenter.tflite',location.href));if(!res.ok)throw new Error('沒有 hair_segmenter.tflite');
+  const buf=new Uint8Array(await res.arrayBuffer());
+  const files={wasmLoaderPath:new URL('vision_wasm_internal.js',location.href).href,wasmBinaryPath:new URL('vision_wasm_internal.wasm',location.href).href};
+  hairSeg=await mp.ImageSegmenter.createFromOptions(files,{baseOptions:{modelAssetBuffer:buf,delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:false,outputConfidenceMasks:true});return hairSeg})();
+ try{return await hairSegP}catch(e){hairSegP=null;throw e}}
+function maskFrom(r,w,h){ // 取「頭髮」那一層的信心值，大小對齊照片
+ const ms=r&&r.confidenceMasks;if(!ms||!ms.length)return null;const m=ms[ms.length-1],a=m.getAsFloat32Array(),mw=m.width,mh=m.height;let out=a;
+ if(mw!==w||mh!==h){out=new Float32Array(w*h);for(let y=0;y<h;y++){const sy=Math.min(mh-1,Math.floor(y*mh/h));for(let x=0;x<w;x++)out[y*w+x]=a[sy*mw+Math.min(mw-1,Math.floor(x*mw/w))]}}else out=Float32Array.from(a);
+ for(const k of ms){try{k.close()}catch(e){}}return out}
+function needHairMask(src){
+ if(hairMasks.has(src))return;hairMasks.set(src,'wait');hairState='load';setTimeout(update,0); // 先佔位，避免重畫時重複啟動
+ (async()=>{try{const seg=await getHairSeg();const r=seg.segment(src);const m=maskFrom(r,src.width,src.height);
+   let n=0;if(m)for(let i=0;i<m.length;i+=7)if(m[i]>.5)n++;if(!m||n<m.length/7*.01)throw new Error('沒有頭髮');hairMasks.set(src,m);hairState=''}
+  catch(e){console.error(e);hairState='fail';hairMasks.set(src,'fail')}update()})()}
+function recolorHair(base,mask,hex){
+ const w=base.width,h=base.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(base,0,0);
+ const id=x.getImageData(0,0,w,h),d=id.data,T=hexRgb(hex);let s=0,n=0;
+ for(let i=0,j=0;i<w*h;i++,j+=4)if(mask[i]>.7){s+=.299*d[j]+.587*d[j+1]+.114*d[j+2];n++}
+ const lm=Math.max(12,n?s/n:60);
+ for(let i=0,j=0;i<w*h;i++,j+=4){const m=mask[i];if(m<.12)continue;
+  const L=.299*d[j]+.587*d[j+1]+.114*d[j+2],a=Math.min(1,(m-.12)/.6);
+  const k=a*a*(3-2*a)*.92*Math.max(0,Math.min(1,1-(L-lm-45)/55)),dl=Math.max(-70,Math.min(60,L-lm))*.85; // 比頭髮亮很多的是邊緣皮膚，少換一點；保留原本的明暗和髮絲紋理
+  if(k<=0)continue;for(let q=0;q<3;q++)d[j+q]=d[j+q]*(1-k)+Math.max(0,Math.min(255,T[q]+dl))*k}
+ x.putImageData(id,0,0);return c}
+function hairBase(base){ // 回傳換好髮色的底圖；頭髮還沒算好就先用原圖
+ const ht=HAIRTRY.find(x=>x.id===S.hairTry);const m=hairMasks.get(img);
+ if(!m){needHairMask(img);return base}if(!(m instanceof Float32Array))return base;
+ if(m.length!==base.width*base.height)return base;
+ let cc=hairCache.get(base);if(!cc||cc.k!==ht.id){if(cc&&cc.c)cc.c.width=0;cc={k:ht.id,c:recolorHair(base,m,ht.hex)};hairCache.set(base,cc)}return cc.c}
+
 // ---------- 載入 MediaPipe（模型和程式都放在這個頁面自己的檔案裡） ----------
 async function getLandmarker(){
  if(landmarker)return landmarker;
@@ -3504,7 +3541,6 @@ function recommend(){
 function techAdvice(){
  const t=[],c=[];let tech='powder';
  if(S.brow==='thin'){tech='combo';t.push('原生眉稀疏：飄霧眉可同時補毛流和眉型完整度')}
- else if(S.wantHair&&S.skin!=='oily'){tech='hair';t.push('想要毛流感、膚質不油：可考慮飄眉（線條眉）')}
  else t.push('想要像眉粉的柔和感：霧眉最自然，眉頭淡、眉尾深');
  if(S.skin==='oily'){tech=S.brow==='thin'?'combo':'powder';t.push('油性肌：細線條較容易暈開、留色較淡，優先評估霧眉，並參考膚質相近客人的恢復後作品')}
  if(S.skin==='sens')t.push('敏感肌：先確認色料過敏史，施作前溝通更謹慎');
@@ -3512,8 +3548,7 @@ function techAdvice(){
  if(S.brow==='thick')t.push('原生眉濃密：可能只需要修型加輕薄霧感');
  // 色料
  let col;
- if(S.dye)col='ash',c.push('常換髮色：選中性灰棕或自然棕，之後用染眉膏配合髮色');
- else if(S.depth>=5)col=S.hair==='black'?'blackb':'dark',c.push('膚色深：用飽和的深咖、黑棕，淺色或偏冷容易顯灰');
+ if(S.depth>=5)col=S.hair==='black'?'blackb':'dark',c.push('膚色深：用飽和的深咖、黑棕，淺色或偏冷容易顯灰');
  else if(S.tone==='cool')col=S.depth<=2?'ash':'cool',c.push('冷調：灰棕或冷棕');
  else if(S.tone==='warm')col=S.depth<=2?'caramel':'chest',c.push('暖調：焦糖棕或栗棕');
  else col=S.hair==='light'?'caramel':'nat',c.push('冷暖不確定：從中性的自然棕開始');
@@ -3856,7 +3891,7 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
  if(!img||!img.width){ctx.fillStyle='#efe7e1';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.fillStyle='#8a776c';ctx.font='600 40px "Noto Sans TC",sans-serif';ctx.textAlign='center';ctx.fillText('上傳正臉照片，或按「用示範臉」',cv.width/2,cv.height/2);fitPreview();return}
- ctx.drawImage(S.erase&&!S.trim&&LM&&LM.clean&&G&&!S.compare&&!manual?LM.clean:img,0,0);
+ {const base=S.erase&&!S.trim&&LM&&LM.clean&&G&&!S.compare&&!manual?LM.clean:img;ctx.drawImage(hairTryOn()&&!S.compare&&!cropR&&!manual?hairBase(base):base,0,0)}
  if(cropR){ctx.fillStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.rect(0,0,cv.width,cv.height);ctx.rect(cropR.x,cropR.y+cropR.h,cropR.w,-cropR.h);ctx.fill('evenodd');
   ctx.strokeStyle='#e27aa3';ctx.lineWidth=Math.max(3,cv.width/250);ctx.strokeRect(cropR.x,cropR.y,cropR.w,cropR.h);fitPreview();return}
  if(manual){ctx.fillStyle='#e0337a';for(const p of manual){ctx.beginPath();ctx.arc(p.x,p.y,Math.max(5,cv.width/120),0,7);ctx.fill()}fitPreview();return}
@@ -3917,10 +3952,11 @@ function update(){
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
  $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
  {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
-  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉')}if(S.guide&&!S.compare)parts.push('定位線');
+  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');
   const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
  const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
+ const ht=hairTryOn()?HAIRTRY.find(x=>x.id===S.hairTry):null;if(ht&&!S.userColor)S.color=ht.brow; // 試戴新髮色時，眉色先跟著新髮色
  // 分析
  let stats='',notes=[];
  if(G){
@@ -3965,14 +4001,19 @@ function update(){
   $('cmpOrig').textContent=m?(c?`和原眉比：${c.join('、')}（原眉全長約 ${o.len.toFixed(1)} mm）`:CMP_NONE):''}
  $('rOp').value=S.op;$('oOp').textContent=`${Math.round(S.op*100)}%`;
  for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===S.color));
+ {const drawn=!LM||(LM.src==='demo'&&LM.kind!=='photo');$('hairTryBox').hidden=drawn;$('hairTryOff').hidden=!(LM&&drawn);
+  for(const b of $('hsw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===(S.hairTry||'orig')));
+  const ht=HAIRTRY.find(x=>x.id===S.hairTry),cl=COLORS.find(c=>c.id===S.color);
+  $('hairTryMsg').textContent=hairState==='load'?'第一次使用要載入頭髮辨識（約 0.8 MB），請稍候…':hairState==='fail'?'這張照片抓不到頭髮，或頭髮辨識載入失敗。可以換一張頭髮比較清楚的照片再試。':
+   ht&&ht.id!=='orig'?`${ht.name}建議配「${(COLORS.find(c=>c.id===ht.brow)||{}).name}」眉色${cl&&cl.id!==ht.brow?`，目前色料是「${cl.name}」`:'，已先換上'}。髮絲邊緣是電腦判斷的，背景雜亂時會比較不乾淨。`:'點一個顏色，照片裡的頭髮會換成那個顏色，眉色也會先換成搭配的色料。'}
  for(const i of $('contra').querySelectorAll('input'))i.checked=!!S.contra[i.dataset.k];
- $('dyeHair').checked=S.dye;$('wantHair').checked=S.wantHair;
+ 
  // 摘要
  const sh=SHAPES.find(s=>s.id===S.shape),cl=COLORS.find(c=>c.id===S.color);
  $('sum').textContent=[`眉形諮詢摘要（${new Date().toLocaleDateString('zh-TW')}）`,
   ...($('who')&&$('who').value.trim()?[`客人：${$('who').value.trim()}${$('appt').value?`　預約：${$('appt').value}`:''}`]:[]),
   `臉型：${FACES[S.face]}${S.faceAuto&&S.faceAuto!==S.face?`（自動判斷為${FACES[S.faceAuto]}，已手動改）`:''}`,
-  `膚色：${DEPTH[S.depth]||'未選'}／${TONE[S.tone]}　膚質：${SKIN[S.skin]}　髮色：${HAIR[S.hair]}`,
+  `膚色：${DEPTH[S.depth]||'未選'}／${TONE[S.tone]}　膚質：${SKIN[S.skin]}　髮色：${HAIR[S.hair]}${hairTryOn()?`（試戴：${HAIRTRY.find(x=>x.id===S.hairTry).name}）`:''}`,
   `原生眉：${BROW[S.brow]}　五官：${EYES[S.eye]}／${LIDS[S.lid]}／${NOSE[S.nose]}`,
   `眼鏡：${S.gl==='none'?'不戴':`${GL[S.gl]}、${GLW[S.glw]}、${GLS[S.gls]}、${GLM[S.glm]||''}${GLC[S.glc]||''}`}`,
   `想呈現的感覺：${MOODS[S.mood]}`,
