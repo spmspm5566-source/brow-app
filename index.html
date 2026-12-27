@@ -78,7 +78,10 @@ canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .row button[aria-pressed=true]::before{content:'✓ '}
 .viewtag{position:absolute;top:8px;right:8px;max-width:70%;background:rgba(20,12,9,.72);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:999px;z-index:2;pointer-events:none}
 .cv.cropping .viewtag{display:none}
+[hidden]{display:none!important}
+.croptools[hidden],.viewtag[hidden]{display:none}
 .croptools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;justify-content:flex-end;z-index:3}
+.croptools[hidden]{display:none!important}
 .croptools button{min-height:44px;padding:8px 14px;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .croptools #cSmall,.croptools #cBig{min-width:48px;font-size:22px;font-weight:700}
 .cv.cropping .msg{inset:10px 10px auto 10px}
@@ -188,7 +191,7 @@ body.signing>*:not(#signPage){display:none!important}
       <li>從相簿選照片時，臉寬最好有 300 像素以上（至少 200），頭歪不要超過 10 度。</li>
     </ul></details>
   </div>
-  <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn">加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
+  <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn" id="faceAdd" hidden>加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
   <div id="faceList"></div>
   <div id="cropBar" class="row" hidden>
     <p class="small" style="margin:0;flex-basis:100%">拖曳框移動位置。框到整張臉：上到髮際線、下到下巴、左右包含耳朵。</p>
@@ -3124,7 +3127,7 @@ function demoFace(){
 }
 function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者選的值
  if(S.demoKind==='photo'&&faceSet&&faceSet.length){const f=pickFace();if(f){if(f.c){useFace(f);return}
-   faceCanvas(f).then(()=>{if(S.demoKind==='photo'&&pickFace()===f){useFace(f);update()}}).catch(e=>{console.error(e);say('這張示範臉載入失敗')});
+   say('載入真人示範臉中…');faceCanvas(f).then(()=>{if(S.demoKind==='photo'&&pickFace()===f){say('');useFace(f);update();renderFaces()}}).catch(e=>{console.error(e);S.demoKind='draw';say('這張真人示範臉載入失敗，先用程式畫的臉');refreshDemo();update();renderFaces()});
    if(LM)return}} // 大圖載入中先保留目前畫面
  if(LM&&LM.kind==='photo'&&faceSet){const prev=faceSet.find(x=>x.id===LM.faceId);if(prev&&prev.c){prev.c.width=prev.c.height=0;prev.c=null}}
  const d=demoFace();img=d.c;LM=d.L;G=buildGeom(d.L);
@@ -3332,8 +3335,11 @@ function useFace(f){
  $('qc').innerHTML=`<p class="small">目前用真人示範臉，眉毛是程式畫上去的。${miss.length?`沒有完全符合的臉，${miss.join('、')}和你選的不同。`:'和你選的臉型、眼睛、膚色相符。'}眼皮、鼻樑和髮型在照片上不會變。</p>`;
  renderFaces();
 }
+let pickerOpen=false; // 真人示範臉的選單：按「真人示範臉」才打開，選好就收起來
 function renderFaces(){
- const b=$('faceList');syncChips('cDk',S.demoKind);
+ const b=$('faceList');syncChips('cDk',LM&&LM.src==='demo'?(LM.faceId?'photo':'draw'):'');$('faceAdd').hidden=!pickerOpen;
+ if(!pickerOpen){const cur=LM&&LM.faceId&&faceSet?faceSet.find(x=>x.id===LM.faceId):null;
+  b.innerHTML=cur?`<p class="small" style="margin:4px 0">目前用真人示範臉：${FACES[cur.face]}・${EYES[cur.eye]}・${DEPTH[cur.depth]}。要換別張，再按一次「真人示範臉」。</p>`:'';if($('faceEdit'))$('faceEdit').innerHTML='';return}
  if(!faceSet||!faceSet.length){b.innerHTML=S.demoKind==='photo'?'<p class="small">還沒有真人示範臉。請按「加入真人示範臉」，選無眉或淡眉的正臉照片。</p>':'';return}
  b.innerHTML=`<p class="small" style="margin:4px 0">真人示範臉：會依上面選的臉型、眼睛、膚色自動挑最像的一張，也可以直接點一張。</p><div class="faces">`+
   faceSet.map(f=>`<figure data-id="${f.id}"${LM&&LM.faceId===f.id?' class="on"':''}><img alt="${FACES[f.face]}示範臉" src="${f.thumb}"><figcaption>${FACES[f.face]}・${EYES[f.eye]}<br>${DEPTH[f.depth]}<br><button data-edit="${f.id}">改標籤</button>${f.bundled?'':`<button data-del="${f.id}">刪除</button>`}</figcaption></figure>`).join('')+'</div><div id="faceEdit"></div>';
@@ -3341,10 +3347,12 @@ function renderFaces(){
 async function startDemo(){
  cropR=null;cropUI(false);$('qc').innerHTML='';shots={};renderShots();manual=null;say('');if(!S.face)S.face='oval';if(!S.depth)S.depth=2;
  if(S.demoKind==='photo'){syncChips('cDk','photo');$('qc').innerHTML='<p class="small">載入真人示範臉中…</p>';try{await loadFaces()}catch(e){console.error(e);facePromise=null}say('');if(!faceSet||!faceSet.length){renderFaces();S.demoKind='draw';syncChips('cDk','draw');say('還沒有真人示範臉，先用程式畫的臉')}}
- refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();
+ refreshDemo();S.userShape=false;S.userColor=false;S.userTech=false;S.th=null;update();renderFaces();
 }
 $('cDk').innerHTML='<button data-k="draw">程式畫的臉</button><button data-k="photo">真人示範臉</button>';syncChips('cDk',S.demoKind);
-$('cDk').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.demoKind=b.dataset.k;S.facePick=null;startDemo()};
+$('cDk').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+ if(k==='photo'&&LM&&LM.faceId){pickerOpen=!pickerOpen;renderFaces();if(pickerOpen)$('faceList').scrollIntoView({behavior:'smooth',block:'nearest'});return} // 已經在用真人臉：只打開／收起選單
+ pickerOpen=k==='photo';S.demoKind=k;S.facePick=null;startDemo()};
 $('faceList').onclick=async e=>{
  const ed=e.target.closest('button[data-edit]');
  if(ed){const f=faceSet.find(x=>x.id===ed.dataset.edit);if(!f)return;const opt=(m,v)=>Object.entries(m).map(([k,t])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${t}</option>`).join('');
@@ -3358,7 +3366,7 @@ $('faceList').onclick=async e=>{
  const del=e.target.closest('button[data-del]');
  if(del){if(!confirm('刪除這張真人示範臉？'))return;await faceDel(del.dataset.del);await loadFaces(true);if(LM&&LM.faceId===del.dataset.del)startDemo();else renderFaces();return}
  const fg=e.target.closest('figure');if(!fg||!faceSet)return;const f=faceSet.find(x=>x.id===fg.dataset.id);if(!f)return;
- S.demoKind='photo';S.facePick=f.id;S.face=f.face;S.eye=f.eye;S.depth=f.depth;startDemo();
+ S.demoKind='photo';S.facePick=f.id;S.face=f.face;S.eye=f.eye;S.depth=f.depth;pickerOpen=false;startDemo();
 };
 $('faceFile').onchange=async e=>{
  const files=[...e.target.files];e.target.value='';if(!files.length)return;
