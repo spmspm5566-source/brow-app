@@ -153,7 +153,7 @@ body.signing>*:not(#signPage){display:none!important}
 #signPage .sgtime input{width:3.2em;font:inherit;font-size:18px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;text-align:center}
 #sgPad{display:block;border:2px dashed #cdb9ad;border-radius:12px;background:#fff;touch-action:none}
 .imgview{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}.imgview img{max-width:100%;max-height:85vh}
-.tipbox.shoot{margin:8px 0}.tipbox.shoot ol{margin:6px 0 4px;padding-left:1.3em}.tipbox.shoot li{margin:3px 0}
+details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;font-weight:400}details.shoot ol{margin:6px 0 4px;padding-left:1.3em}details.shoot li{margin:3px 0}
 .srcbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 </style>
 </head>
@@ -175,7 +175,7 @@ body.signing>*:not(#signPage){display:none!important}
     <label class="btn srcbtn" id="fileBtn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
     <button class="srcbtn" id="demo">用示範臉</button>
   </div>
-  <details class="tipbox shoot" id="shootTips"><summary>拍照要拍哪些部位？</summary>
+  <details class="shoot" id="shootTips"><summary>拍照要拍哪些部位？</summary>
     <ol>
       <li><b>正臉（必拍，用來分析）：</b>上到髮際線、下到下巴、左右包含耳朵，眼睛平視鏡頭。拍的人站遠約一公尺、相機放大 2 倍，臉才不會變形；光線別太黃或太暗。</li>
       <li><b>左側 45 度、右側 45 度：</b>看眉骨高低和眉尾走向。需要的話可再加拍正側面。</li>
@@ -243,8 +243,6 @@ body.signing>*:not(#signPage){display:none!important}
     <label><input type="checkbox" id="dyeHair">常換髮色</label>
     <label><input type="checkbox" id="wantHair">想要看得到毛流感</label>
   </div>
-  <h3>施作前確認（有勾就跳出提醒）</h3>
-  <div class="checks" id="contra"></div>
 </section>
 
 <section>
@@ -262,7 +260,7 @@ body.signing>*:not(#signPage){display:none!important}
     <button id="bDims" aria-pressed="false">尺寸標註</button>
   </div>
   <div id="dimsBox" class="tipbox" hidden><div id="dimsList" class="small"></div><label class="small" style="display:flex;gap:6px;align-items:center;margin-top:6px">校正：兩眼內眼角實際距離<input type="number" id="calib" inputmode="decimal" step="0.5" min="20" max="50" placeholder="例如 32" style="width:6em;font:inherit;font-size:16px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)">mm（用尺量了再填，不填就用黑眼球估算）</label></div>
-  <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：新眉形外、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
+  <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：離新眉形 2 mm 以上、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內或緊貼新眉形、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
   <h3>微調</h3>
   <div class="selgrid"><label>眉形<div class="chips" id="cShape"></div></label><label>技法效果<div class="chips" id="cTech"></div></label></div>
   <label class="sl">眉頭粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
@@ -310,6 +308,11 @@ body.signing>*:not(#signPage){display:none!important}
   <p class="small">三份書面資料都可以自己改，改過的內容存在這支手機，下次自動帶入。預設文字是一般常見說法，僅供參考，非醫療建議。分享時會做成一張圖，文字也會一起附上。</p>
   <details class="carebox"><summary>紋眉前注意事項</summary><textarea id="docPre" rows="12"></textarea><div class="row"><button class="pri" id="sendPre">傳紋眉前注意事項</button><button id="resetPre">恢復預設文字</button></div></details>
   <details class="carebox"><summary>紋眉後照護</summary><textarea id="docPost" rows="12"></textarea><div class="row"><button class="pri" id="sendPost">傳術後照護給客人</button><button id="resetPost">恢復預設文字</button></div></details>
+  <div class="carebox"><b>施作前確認（傳簽署連結或同意書前先勾）</b>
+   <p class="small">問過客人後，有的狀況就勾起來。有勾的會跳出提醒，也會列在同意書和簽署連結上。</p>
+   <div class="checks" id="contra"></div>
+   <p class="small warn" id="contraWarn" hidden></p>
+  </div>
   <details class="carebox"><summary>同意書（範本）</summary><p class="small">會帶入客人姓名、日期和選定的眉形（有按「確定這款」就用確認的那款）。勾選和簽名由客人自己做，App 不會代簽。範本僅供參考，請依店家做法與當地規定修改。</p><textarea id="docConsent" rows="8"></textarea><div class="row"><button class="pri" id="sendConsent">傳同意書給客人</button><button id="shotConsent">存同意書圖</button><button id="resetConsent">恢復預設文字</button></div></details>
   <div class="carebox"><b>讓客人在自己手機上簽</b>
    <p class="small">按下面的按鈕，會把紋眉前注意事項、同意書和選定眉形做成一個連結，用 LINE 傳給客人。客人點開後逐條勾選、用手指簽名，再按「完成並回傳」把簽好的圖傳回 LINE 給你。簽名由客人本人完成。</p>
@@ -2736,6 +2739,7 @@ const TECHS={powder:'霧眉',hair:'飄眉（線條）',combo:'飄霧眉'};
 const COLORS=[
  {id:'ash',name:'灰棕',hex:'#6d625a'},{id:'cool',name:'冷棕',hex:'#5a4738'},{id:'nat',name:'自然棕',hex:'#6b4a33'},
  {id:'caramel',name:'焦糖棕',hex:'#8b5d3b'},{id:'chest',name:'栗棕',hex:'#5c3522'},{id:'dark',name:'深咖',hex:'#3d2b22'},{id:'blackb',name:'黑棕',hex:'#2b211d'}];
+const contraList=()=>CONTRA.filter(([k])=>S.contra&&S.contra[k]).map(([,v])=>v);
 const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
 
 // ---------- 狀態 ----------
@@ -2847,7 +2851,8 @@ function docCard(k){ // 書面說明做成一張圖（和最終確認圖同樣�
  const W=900,body=docText(k).split('\n'),meas=document.createElement('canvas').getContext('2d'),rows=[];
  const fsB='23px "Noto Sans TC",sans-serif',fsH='700 26px "Noto Sans TC",sans-serif';
  if(k==='consent'){const who=$('who').value.trim(),date=$('appt').value||new Date().toLocaleDateString('zh-TW'),st=S.final?S.final.set:null,lb=lookLabel({set:st||Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]]))});
-  rows.push(['f',`客人姓名：${who||'＿＿＿＿＿＿＿＿'}`],['f',`日期：${date}`],['f',`選定眉形：${lb.name}`]);meas.font=fsB;for(const t of wrapW(meas,lb.line,W-120))rows.push(['s',t]);rows.push(['gap','']);}
+  rows.push(['f',`客人姓名：${who||'＿＿＿＿＿＿＿＿'}`],['f',`日期：${date}`],['f',`選定眉形：${lb.name}`]);meas.font=fsB;for(const t of wrapW(meas,lb.line,W-120))rows.push(['s',t]);
+  {const cl=contraList();meas.font=fsB;for(const t of wrapW(meas,cl.length?`施作前確認有勾：${cl.join('、')}（建議先諮詢醫師）`:'施作前確認：沒有勾選任何狀況',W-90))rows.push(['b',t])}rows.push(['gap','']);}
  let hi=false;for(const ln of body){const h=ln.startsWith('■');if(h)hi=/請先了解|請先看/.test(ln);meas.font=h?fsH:fsB;const t=h?ln.slice(1).trim():ln;if(!t.trim()){rows.push(['gap',''] );continue}
   const ws=wrapW(meas,t,W-110);ws.forEach((q,i)=>rows.push([h?'h':(i&&/^[・□]/.test(ln)?'c':'b'),q,hi]))}
  if(k==='consent')rows.push(['gap',''],['sig','客人簽名：＿＿＿＿＿＿＿＿＿＿'],['sig','簽署時間：中華民國＿＿＿年＿＿月＿＿日＿＿時＿＿分'],['sig','紋眉師：＿＿＿＿＿＿＿＿＿＿']);
@@ -2864,7 +2869,7 @@ function docCard(k){ // 書面說明做成一張圖（和最終確認圖同樣�
  if(k==='consent')x.fillText('App 不會代替客人勾選或簽名。',36,H-22);return c}
 function docShareText(k){const who=$('who').value.trim();
  if(k==='consent'){const st=S.final?S.final.set:null,lb=lookLabel({set:st||Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]]))});
-  return `【${DOC_T.consent}】\n${who?who+' 您好，':''}這是紋眉同意書，請先看過，到店時再勾選並簽名（也可以在圖片上勾選簽名後回傳）。\n選定眉形：${lb.name}（${lb.line}）\n\n${docText('consent')}\n\n範本僅供參考，請依店家做法與當地規定修改。`}
+  return `【${DOC_T.consent}】\n${who?who+' 您好，':''}這是紋眉同意書，請先看過，到店時再勾選並簽名（也可以在圖片上勾選簽名後回傳）。\n選定眉形：${lb.name}（${lb.line}）\n${(cl=>cl.length?'施作前確認有勾：'+cl.join('、')+'（建議先諮詢醫師）':'施作前確認：沒有勾選任何狀況')(contraList())}\n\n${docText('consent')}\n\n範本僅供參考，請依店家做法與當地規定修改。`}
  return `【${DOC_T[k]}】\n${who?who+' 您好，':''}${k==='pre'?'紋眉前請先看一下這些注意事項：':'紋眉後請照這樣照顧：'}\n\n${docText(k).replace(/^■\s*/gm,'【').replace(/^(【[^\n]*)$/gm,'$1】')}\n\n一般參考，非醫療建議。有疑問請詢問紋眉師或醫師。`}
 const CARE_K='brow-care',CARE_F=[['careWhen','補色時間'],['careFee','補色費用'],['careAdj','補色時可以調整'],['careNote','注意事項']];
 try{const v=JSON.parse(localStorage.getItem(CARE_K)||'{}');CARE_F.forEach(([id])=>{if(v[id])$(id).value=v[id]})}catch(e){}
@@ -3534,20 +3539,23 @@ function trimSide(sd,b,back,D){
  const P=mk();P.x.drawImage(img,0,0);const px=P.x.getImageData(0,0,w,h).data;
  const N=mk();polyPath(N.x,nw.up,nw.lo);N.x.fillStyle='#000';N.x.fill();const nm=N.x.getImageData(0,0,w,h).data;
  const O=mk();polyPath(O.x,og.up,og.lo);O.x.fillStyle='#000';O.x.fill();const om=O.x.getImageData(0,0,w,h).data;
+ // 緊貼新眉形約 2 mm 內的原眉算「保留」：紋的時候會一起蓋過去，不用修掉（眉尾拉長時尤其常見）
+ const M=mk();polyPath(M.x,nw.up,nw.lo);M.x.fillStyle='#000';M.x.fill();M.x.lineWidth=D*.34;M.x.lineJoin='round';M.x.strokeStyle='#000';M.x.stroke();const mm2=M.x.getImageData(0,0,w,h).data;
  // 膚色亮度：原眉和新眉以外的地方
  const lum=i=>.299*px[i]+.587*px[i+1]+.114*px[i+2];
  const bt=browThresh(px,i=>om[i+3]>127||nm[i+3]>127),th=bt.ok?bt.th:0;
  const out=P.x.createImageData(w,h),o=out.data;
  for(let i=0;i<px.length;i+=4){const inN=nm[i+3]>127,brow=om[i+3]>127&&lum(i)<th;
-  if(brow&&!inN){o[i]=225;o[i+1]=35;o[i+2]=60;o[i+3]=175}
-  else if(brow&&inN){o[i]=40;o[i+1]=170;o[i+2]=95;o[i+3]=120}
+  const near=mm2[i+3]>127;
+  if(brow&&!inN&&!near){o[i]=225;o[i+1]=35;o[i+2]=60;o[i+3]=175}
+  else if(brow){o[i]=40;o[i+1]=170;o[i+2]=95;o[i+3]=120}
   else if(inN){o[i]=240;o[i+1]=150;o[i+2]=30;o[i+3]=105}}
  P.x.setTransform(1,0,0,1,0,0);P.x.putImageData(out,0,0);
  ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(P.c,x0,y0,bw,bh);
  // 新眉形外框
  ctx.setLineDash([D*.18,D*.12]);ctx.lineWidth=Math.max(1.5,D*.035);ctx.strokeStyle='rgba(255,255,255,.95)';polyPath(ctx,nw.up,nw.lo);ctx.stroke();
  ctx.setLineDash([]);ctx.lineWidth=Math.max(1,D*.015);ctx.strokeStyle='rgba(40,20,10,.7)';ctx.stroke();ctx.restore();
- for(const t of [P,N,O]){t.c.width=t.c.height=0}
+ for(const t of [P,N,O,M]){t.c.width=t.c.height=0}
 }
 // 尺寸標註：用黑眼球直徑約 11.7 mm 換算；有輸入兩眼內眼角實際距離就用它校正
 function calK(){const cal=+S.calib;if(cal>10&&cal<60&&LM&&LM.eA&&LM.eB&&G){const est=dist(LM.eA.in,LM.eB.in)/G.mm;if(est>0)return cal/est}return 1}
@@ -3876,7 +3884,7 @@ function fitPreview(){
  if(typeof matchMedia!=='function'||!matchMedia('(max-width:899px)').matches){cv.style.width='';cv.style.height='';cv.style.transform='';return}
  const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh||!cv.width)return;
  let s=Math.min(bw/cv.width,bh/cv.height),fx=cv.width/2,fy=cv.height/2;
- if(G&&LM&&!cropR&&!manual){s=Math.max(bw/cv.width,Math.min(bw*.95/G.W,bh*.98/(G.H*1.1)));const t=LM.top,ch=LM.chin;fx=(LM.cheekA.x+LM.cheekB.x)/2;fy=(t.y*.52+ch.y*.48)}
+ if(G&&LM&&!cropR&&!manual){s=Math.max(bw/cv.width,Math.min(bw*.95/G.W,bh*.98/(G.H*1.32)));const t=LM.top,ch=LM.chin;fx=(LM.cheekA.x+LM.cheekB.x)/2;fy=t.y+(ch.y-t.y)*.41} // 上面多留頭頂頭髮
  const w=cv.width*s,h=cv.height*s;let x=bw/2-fx*s,y=bh/2-fy*s;
  x=w<=bw?(bw-w)/2:Math.min(0,Math.max(bw-w,x));y=h<=bh?(bh-h)/2:Math.min(0,Math.max(bh-h,y));
  cv.style.width=w+'px';cv.style.height=h+'px';cv.style.transform=`translate(${x}px,${y}px)`;
@@ -3925,7 +3933,7 @@ function update(){
  $('skinAuto').textContent=S.depthAuto&&LM&&LM.src==='auto'?`（照片估計：${DEPTH[S.depthAuto]}，受燈光影響，可手動改）`:'';
  $('recs').innerHTML=recs.slice(0,3).map((r,i)=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}"><span class="sc">${r.sc.toFixed(1)} 分</span><b>${i+1}. ${r.name}</b><p>${r.feel}${r.why.length?'。'+r.why.join('，'):''}</p></button>`).join('')
   +`<p class="small">其他眉形：${recs.slice(3).map(r=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}" style="display:inline-block;width:auto;min-height:36px;padding:4px 12px;margin:2px">${r.name}</button>`).join('')}</p>`;
- const bad=CONTRA.filter(([k])=>S.contra[k]).map(([,v])=>v);
+ const bad=contraList();$('contraWarn').hidden=!bad.length;$('contraWarn').textContent=bad.length?`有勾選「${bad.join('、')}」：這些情況施作風險較高，建議先請客人諮詢醫師或暫緩施作。`:'';
  $('tech').innerHTML=(bad.length?`<li class="warn">有勾選「${bad.join('、')}」：這些情況施作風險較高，建議先請客人諮詢醫師或暫緩施作。</li>`:'')
   +adv.t.map(x=>`<li>${x}</li>`).join('')+adv.c.map(x=>`<li>${x}</li>`).join('')
   +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
@@ -4166,7 +4174,7 @@ async function unpackSign(t){const u=unb64u(t.slice(1));let raw=u;
  return JSON.parse(new TextDecoder().decode(raw))}
 async function signLink(){ // 內容和預設一樣就只放代號，網址比較短
  const st=S.final?S.final.set:Object.fromEntries(LOOK_KEYS.map(q=>[q,S[q]])),lb=lookLabel({set:st}),pre=docText('pre'),cs=docText('consent');
- const id='k'+Date.now().toString(36),o={k:id,n:$('who').value.trim(),d:$('appt').value||new Date().toLocaleDateString('zh-TW'),s:lb.name,l:lb.line,p:pre===DOC_DEF.pre?1:pre,c:cs===DOC_DEF.consent?1:cs,m:dimsPack()};
+ const id='k'+Date.now().toString(36),o={k:id,n:$('who').value.trim(),d:$('appt').value||new Date().toLocaleDateString('zh-TW'),s:lb.name,l:lb.line,p:pre===DOC_DEF.pre?1:pre,c:cs===DOC_DEF.consent?1:cs,m:dimsPack(),x:contraList()};
  try{const t=tryOnShot(),dm=dimsShot();await snapPut({id,at:Date.now(),n:o.n,d:o.d,s:o.s,l:o.l,m:o.m,img:t?t.toDataURL('image/jpeg',.8):null,dimg:dm?dm.toDataURL('image/jpeg',.85):null})}catch(e){} // 試戴圖留在紋眉師手機，收到簽署圖時合併
  return location.origin+location.pathname+'#sign='+await packSign(o)}
 $('sendSign').onclick=async()=>{
@@ -4268,7 +4276,7 @@ function signRender(o){
  const P=$('signPage');P.hidden=false;document.body.classList.add('signing');window.scrollTo(0,0);
  P.innerHTML=`<h1>紋眉前確認與同意書</h1>
  <p class="small">請慢慢看完，每一段都勾選「我已閱讀」，同意書逐條勾選，最後用手指簽名。簽名由你本人完成。這個頁面不會上傳或保存你的資料，只會產生一張圖讓你傳回給紋眉師。</p>
- <div class="sbox"><label>姓名<input id="sgName" value="${esc(o.n||'')}" placeholder="請填姓名"></label><p>日期：${esc(o.d||'')}</p><p>選定眉形：<b>${esc(o.s||'')}</b><br><span class="small">${esc(o.l||'')}</span></p></div>
+ <div class="sbox"><label>姓名<input id="sgName" value="${esc(o.n||'')}" placeholder="請填姓名"></label><p>日期：${esc(o.d||'')}</p><p>選定眉形：<b>${esc(o.s||'')}</b><br><span class="small">${esc(o.l||'')}</span></p>${Array.isArray(o.x)?`<p class="${o.x.length?'warn':'small'}">${o.x.length?'施作前確認（紋眉師勾選）：'+esc(o.x.join('、'))+'。這些情況施作風險較高，建議先諮詢醫師。':'施作前確認：紋眉師沒有勾選任何狀況。'}</p>`:''}</div>
  ${o.m?`<h2>選定眉形尺寸（mm，估算）</h2><div class="sbox"><canvas id="sgSch" style="width:100%;display:block;margin-bottom:6px"></canvas><p><b>兩眉頭間距 ${esc(o.m.g)}</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${o.m.r.map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p class="small" style="color:#7a3a55">和原眉比：${esc(o.m.c)}</p><p class="small">${o.m.cal?'已用兩眼內眼角實測距離校正。':'依黑眼球直徑約 11.7 mm 換算。'}實際以尺量為準。試戴圖在紋眉師那邊，收到你的簽名後會合併成完整版。</p></div>`:''}
  <h2>紋眉前注意事項</h2>
  ${secs.map((s,i)=>`<div class="sbox${/請先了解|請先看/.test(s.h)?' hi':''}"><h3>${esc(s.h)}</h3>${s.b.map(t=>`<p>${esc(t)}</p>`).join('')}<label class="ck"><input type="checkbox" class="sgck">我已閱讀並了解這一段</label></div>`).join('')}
@@ -4301,6 +4309,7 @@ const SIGB=300; // 右欄底部簽名區高度（紋眉師合成時會照這個�
 function signCard(o,secs,items,name,pad,at){ // 簽署完成圖：左欄條文和勾選；右欄尺寸標註、尺寸表、簽名
  const W=900,m=document.createElement('canvas').getContext('2d'),rows=[],fB='21px "Noto Sans TC",sans-serif',fH='700 24px "Noto Sans TC",sans-serif',two=!!o.m;
  rows.push(['f',`姓名：${name}`],['f',`日期：${o.d||''}`],['f',`選定眉形：${o.s||''}`]);m.font='18px "Noto Sans TC",sans-serif';for(const t of wrapW(m,o.l||'',W-80))rows.push(['s',t]);
+ if(Array.isArray(o.x)){m.font=fB;for(const t of wrapW(m,o.x.length?`施作前確認（紋眉師勾選）：${o.x.join('、')}`:'施作前確認：沒有勾選任何狀況',W-90))rows.push([o.x.length?'no':'b',t])}
  rows.push(['t','紋眉前注意事項']);
  for(const s of secs){m.font=fH;rows.push(['h',s.h]);m.font=fB;for(const b of s.b)wrapW(m,b,W-90).forEach((q,i)=>rows.push([i?'c':'b',q]));rows.push(['ok','☑ 已閱讀並了解這一段'])}
  rows.push(['t','同意書']);m.font=fB;for(const it of items)wrapW(m,(it.ok?'☑ ':'☐ 未勾選：')+it.t,W-90).forEach((q,i)=>rows.push([i?'c':(it.ok?'ok':'no'),q]));
