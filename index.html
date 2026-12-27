@@ -175,22 +175,22 @@ body.signing>*:not(#signPage){display:none!important}
     <label class="btn srcbtn" id="fileBtn">從相簿選照片<input type="file" id="file" accept="image/*"></label>
     <button class="srcbtn" id="demo">用示範臉</button>
   </div>
-  <div class="tipbox shoot" id="shootTips"><b>拍照要拍哪些部位？</b>
+  <details class="tipbox shoot" id="shootTips"><summary>拍照要拍哪些部位？</summary>
     <ol>
       <li><b>正臉（必拍，用來分析）：</b>上到髮際線、下到下巴、左右包含耳朵，眼睛平視鏡頭。拍的人站遠約一公尺、相機放大 2 倍，臉才不會變形；光線別太黃或太暗。</li>
       <li><b>左側 45 度、右側 45 度：</b>看眉骨高低和眉尾走向。需要的話可再加拍正側面。</li>
       <li><b>雙眉特寫：</b>鼻頭到額頭，兩邊眉毛都在畫面裡，看毛流、疏密和舊紋眉的顏色。</li>
     </ol>
     <p class="small" style="margin:4px 0"><b>站遠約一公尺、相機放大 2 倍拍，光線別太黃或太暗</b>，臉型和膚色會判得比較準。</p>
-    <details><summary>更多拍照注意事項</summary><ul>
+    <ul>
       <li>卸妝或只留淡妝，眉毛不要畫，關閉美顏濾鏡。</li>
       <li>頭髮往後梳、瀏海夾起來，露出額頭和眉毛；先拿下眼鏡，眼鏡用 App 試戴。</li>
       <li>表情放鬆，不要挑眉或皺眉，下巴不抬不壓。</li>
       <li>坐在窗邊用自然光但避開直射陽光，或用環形燈；避免黃光、昏暗和一邊亮一邊暗。背景單純。</li>
       <li>做完後用同樣的距離、角度和光線再拍一次，前後對照才準。</li>
       <li>從相簿選照片時，臉寬最好有 300 像素以上（至少 200），頭歪不要超過 10 度。</li>
-    </ul></details>
-  </div>
+    </ul>
+  </details>
   <div class="row dkrow"><span class="small">示範臉：</span><div class="chips" id="cDk"></div><label class="btn" id="faceAdd" hidden>加入真人示範臉<input type="file" id="faceFile" accept="image/*" multiple></label></div>
   <div id="faceList"></div>
   <div id="cropBar" class="row" hidden>
@@ -3200,7 +3200,7 @@ async function processImage(c,label){
  showQC(L?quality(L,c):[['bad','照片裡找不到臉：請用正臉、光線充足、眉毛沒被瀏海遮住的照片']],label);
  cropR=L?autoCrop(L,c):clampCrop({x:c.width*.1,y:c.height*.05,w:c.width*.8,h:c.height*.9},c);
  $('rCrop').value=1;$('oCrop').textContent='100%';cropUI(true);
- say('拖曳框、點別處移框、雙指或＋－縮放，好了按「確定裁切」');draw();
+ say('');draw(); // 裁切時不放說明，免得擋住臉
 }
 async function finishCrop(useWhole){
  const r=useWhole?{x:0,y:0,w:cropSrc.width,h:cropSrc.height}:cropR,t=document.createElement('canvas');
