@@ -76,6 +76,7 @@ main{padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .row button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .row button[aria-pressed=true]::before{content:'✓ '}
+.row button:disabled{opacity:1;background:#ece6e2;color:#a89d96;border-color:#e0d8d3;cursor:not-allowed}.row button:disabled::before{content:''}
 .viewtag{position:absolute;top:8px;right:8px;max-width:70%;background:rgba(20,12,9,.72);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:999px;z-index:2;pointer-events:none}
 .cv.cropping .viewtag{display:none}
 [hidden]{display:none!important}
@@ -249,7 +250,7 @@ details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;
   <p class="small">點任何一款都能疊在照片上比較，推薦只是參考，最後由客人決定。</p>
   <div class="rec" id="recs"></div>
   <h3>試戴畫面</h3>
-  <p class="small">「看原圖」「修眉範圍」「尺寸標註」一次只開一個；打開的按鈕會變成桃紅色，照片右上角也會寫目前在看什麼。</p>
+  <p class="small">「看原圖」「修眉範圍」「尺寸標註」一次只開一個；打開的按鈕會變成桃紅色，照片右上角也會寫目前在看什麼。灰色的按鈕是目前畫面用不到，關掉看原圖或修眉範圍就恢復。</p>
   <div class="row">
     <button id="bGuide" aria-pressed="true">三點定位線</button>
     <button id="bErase" aria-pressed="true">淡化原眉</button>
@@ -3962,7 +3963,10 @@ function update(){
  syncGlc();
  {const sk=camLive?'cam':!LM?null:LM.src==='demo'?'demo':srcKind;syncChips('cDk',LM&&LM.src==='demo'?(LM.faceId?'photo':'draw'):'');for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
- $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;{const ts=$('trimSrc');if(ts)ts.textContent=LM&&LM.src==='demo'&&LM.kind!=='photo'?'程式畫的臉，原眉位置是已知的。':'原眉是從照片自動找的，一根根眉毛中間的空隙也算原眉；光線或瀏海會影響，僅供說明。'}$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
+ $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);
+ {const gOff=!!S.compare,eOff=!!(S.compare||S.trim); // 看原圖時不畫定位線和淡化；修眉範圍要看原本的眉，也不淡化 → 按鈕暫時灰掉，原本的開關狀態保留
+  $('bGuide').disabled=gOff;$('bErase').disabled=eOff;
+  $('bGuide').title=gOff?'看原圖時不顯示，關掉看原圖就恢復':'';$('bErase').title=eOff?(S.compare?'看原圖時不顯示，關掉看原圖就恢復':'修眉範圍要看原本的眉毛，關掉修眉範圍就恢復'):''}$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;{const ts=$('trimSrc');if(ts)ts.textContent=LM&&LM.src==='demo'&&LM.kind!=='photo'?'程式畫的臉，原眉位置是已知的。':'原眉是從照片自動找的，一根根眉毛中間的空隙也算原眉；光線或瀏海會影響，僅供說明。'}$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
  {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
   if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');
   const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
