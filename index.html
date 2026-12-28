@@ -146,6 +146,10 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
 .dkrow{align-items:center}.faces{display:flex;gap:8px;flex-wrap:wrap}.faces figure{margin:0;width:86px;text-align:center;font-size:12px;line-height:1.4;cursor:pointer}.faces img{width:86px;height:106px;object-fit:cover;border-radius:8px;border:2px solid var(--line);display:block}.faces figure.on img{border-color:var(--acc)}.faces figure button{width:auto;min-height:32px;padding:2px 8px;font-size:12px;margin-top:2px}
 footer{max-width:1240px;margin:0 auto;padding:8px 16px 32px;font-size:13px;color:var(--soft)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sl2{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0 8px;align-items:center;margin:8px 0;font-size:15px}.sl2>span,.sl2>output{grid-row:1}.sl2>span{grid-column:1/3}.sl2>output{grid-column:2/4;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.sl2 button{min-height:44px;padding:0;font-size:20px;font-weight:700;touch-action:manipulation}
+.sides button{flex:1 1 auto;padding:8px 10px;font-size:14px}
+.zoombtn{position:absolute;left:8px;bottom:8px;z-index:2;background:rgba(20,12,9,.72);color:#fff;border-color:rgba(255,255,255,.4);font-size:14px;padding:6px 14px;touch-action:manipulation}
 .dimt{border-collapse:collapse;width:100%;margin-top:4px;font-size:13px}.dimt th,.dimt td{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left;font-weight:400}.dimt tr:first-child th{font-weight:700}.dimt td{font-variant-numeric:tabular-nums}
 .carebox{margin:8px 0;padding:8px 12px;border:1px solid var(--line);border-radius:12px}.carebox summary{font-weight:700;cursor:pointer}.carebox label{display:block;margin-top:8px}.carebox input,.carebox textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin-top:2px}
 body.signing>*:not(#signPage){display:none!important}
@@ -171,7 +175,7 @@ details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;
 <div class="stage">
   <div id="pinSpacer"></div>
   <div class="pinbox">
-  <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="viewtag" id="viewTag" hidden></div><div class="msg" id="msg"></div><div class="croptools" id="cropTools" hidden><button id="cSmall" aria-label="框縮小">－</button><button id="cBig" aria-label="框放大">＋</button><button id="cWhole">用整張</button><button class="pri" id="cOk">確定裁切</button></div></div>
+  <div class="cv"><canvas id="cv" width="900" height="1100" aria-label="臉部照片與眉形試戴預覽"></canvas><div class="viewtag" id="viewTag" hidden></div><button class="zoombtn" id="bZoom" aria-pressed="false" hidden>放大眉眼</button><div class="msg" id="msg"></div><div class="croptools" id="cropTools" hidden><button id="cSmall" aria-label="框縮小">－</button><button id="cBig" aria-label="框放大">＋</button><button id="cWhole">用整張</button><button class="pri" id="cOk">確定裁切</button></div></div>
   <div class="quick"><label class="qsel">眉形<div class="chips" id="qShape"></div></label><button id="b3d" class="pri">3D 轉角度看</button></div>
   </div>
   <div class="row">
@@ -262,12 +266,20 @@ details.shoot{margin:8px 0}details.shoot>summary{cursor:pointer;min-height:32px;
   <p class="small" id="trimLegend" hidden><b style="color:#e1233c">■ 紅</b>：離新眉形 2 mm 以上、要修掉的原眉　<b style="color:#28aa5f">■ 綠</b>：新眉形內或緊貼新眉形、保留的原眉　<b style="color:#e8961e">■ 橘</b>：沒有原眉、要補紋的地方　白色虛線是新眉形。原眉是從照片自動找的，光線或瀏海會影響，僅供說明。</p>
   <h3>微調</h3>
   <div class="selgrid"><label>眉形<div class="chips" id="cShape"></div></label><label>技法效果<div class="chips" id="cTech"></div></label></div>
-  <label class="sl">眉頭粗細<input type="range" id="rTh" min="4" max="12" step="0.5"><output id="oTh"></output></label>
+  <div class="row sides" id="sideSel" role="group" aria-label="要調哪一邊"><button data-s="">兩邊一起</button><button data-s="A">只調畫面左眉</button><button data-s="B">只調畫面右眉</button></div>
+  <p class="small" id="sideMsg" style="margin:4px 0"></p>
+  <div id="sliders">
+  <div class="sl2"><span>眉頭粗細</span><output id="oTh"></output><button data-n="rTh" data-d="-1" aria-label="眉頭粗細減少">－</button><input type="range" id="rTh" aria-label="眉頭粗細" min="4" max="12" step="0.5"><button data-n="rTh" data-d="1" aria-label="眉頭粗細增加">＋</button></div>
   <p class="small" id="thAuto" style="margin:-4px 0 6px"></p>
-  <label class="sl">眉峰高度<input type="range" id="rArch" min="-1" max="1" step="0.05"><output id="oArch"></output></label>
-  <label class="sl">眉尾長度<input type="range" id="rLen" min="-1" max="1" step="0.05"><output id="oLen"></output></label>
+  <div class="sl2"><span>眉峰高度（離上眼皮）</span><output id="oArch"></output><button data-n="rArch" data-d="-1" aria-label="眉峰高度（離上眼皮）減少">－</button><input type="range" id="rArch" aria-label="眉峰高度（離上眼皮）" min="-1" max="1" step="0.05"><button data-n="rArch" data-d="1" aria-label="眉峰高度（離上眼皮）增加">＋</button></div>
+  <div class="sl2"><span>眉尾長度（眉毛全長）</span><output id="oLen"></output><button data-n="rLen" data-d="-1" aria-label="眉尾長度（眉毛全長）減少">－</button><input type="range" id="rLen" aria-label="眉尾長度（眉毛全長）" min="-1" max="1" step="0.05"><button data-n="rLen" data-d="1" aria-label="眉尾長度（眉毛全長）增加">＋</button></div>
+  <div class="sl2"><span>眉頭間距</span><output id="oGap"></output><button data-n="rGap" data-d="-1" aria-label="眉頭間距減少">－</button><input type="range" id="rGap" aria-label="眉頭間距" min="-8" max="8" step="0.5"><button data-n="rGap" data-d="1" aria-label="眉頭間距增加">＋</button></div>
+  <div class="sl2"><span>整體高低</span><output id="oY"></output><button data-n="rY" data-d="-1" aria-label="整體高低減少">－</button><input type="range" id="rY" aria-label="整體高低" min="-5" max="5" step="0.5"><button data-n="rY" data-d="1" aria-label="整體高低增加">＋</button></div>
   <p class="small" id="cmpOrig" style="margin:-4px 0 6px;color:#7a3a55"></p>
-  <label class="sl">濃淡<input type="range" id="rOp" min="0.3" max="1" step="0.05"><output id="oOp"></output></label>
+  <div class="sl2"><span>濃淡</span><output id="oOp"></output><button data-n="rOp" data-d="-1" aria-label="濃淡減少">－</button><input type="range" id="rOp" aria-label="濃淡" min="0.3" max="1" step="0.05"><button data-n="rOp" data-d="1" aria-label="濃淡增加">＋</button></div>
+  </div>
+  <div class="row"><button id="bLevel" aria-pressed="false">左右眉同高</button><button id="adjReset">微調全部還原</button></div>
+  <p class="small">－／＋ 每按一次約 0.5 mm。「左右眉同高」以兩眼外角的連線當水平，讓兩邊眉頭的基準一樣高。</p>
   <h3>色料</h3>
   <div class="sw" id="sw"></div>
   <h3>換髮色試戴</h3>
@@ -2749,6 +2761,10 @@ const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'
 
 // ---------- 狀態 ----------
 let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,heal:'',calib:'',demoKind:'draw',facePick:null};
+// 左右分開調和位置：A＝畫面左眉、B＝畫面右眉（和「兩邊一起」的差）；gap 眉頭間距、y 整體高低（往上為正），單位 mm；level＝左右眉同高
+const ADJ=['gap','y','level',...['gap','y','th','arch','len'].flatMap(k=>[k+'A',k+'B'])],adjZero=()=>Object.fromEntries(ADJ.map(k=>[k,0]));
+Object.assign(S,adjZero(),{side:'',zoom:false});
+const sideK=sd=>sd.sgn<0?'A':'B',effV=(k,a)=>(k==='th'?(S.th??6.5):+S[k]||0)+(a?+S[k+a]||0:0);
 let img=null,LM=null,G=null,manual=null,landmarker=null,landmarkerMod=null,srcKind=null;
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -2790,7 +2806,20 @@ $('sw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.color=b.da
 chips('cShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true});
 chips('qShape',Object.fromEntries(SHAPES.map(x=>[x.id,x.name])),'shape',()=>{S.userShape=true}); // 固定在預覽下方的眉形選單
 $('recs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.shape=b.dataset.k;S.userShape=true;update()};
-for(const [id,key] of [['rTh','th'],['rArch','arch'],['rLen','len'],['rOp','op']])$(id).oninput=e=>{S[key]=+e.target.value;if(key==='th')S.userTh=true;update()};
+const SL={rTh:'th',rArch:'arch',rLen:'len',rGap:'gap',rY:'y',rOp:'op'};
+function setAdj(id,v){ // 選了只調一邊時，只記那一邊和共同值的差
+ const key=SL[id],el=$(id),a=key==='op'?'':S.side;v=Math.max(+el.min,Math.min(+el.max,v));if(Math.abs(v)<.01)v=0;v=+v.toFixed(3);
+ if(key==='gap'&&a)S['gap'+a]=v;else if(a)S[key+a]=+(v-effV(key)).toFixed(3);else S[key]=v;
+ if(key==='th')S.userTh=true;update()}
+const adjNow=id=>{const key=SL[id];return key==='op'?S.op:key==='gap'&&S.side?+S['gap'+S.side]||0:effV(key,S.side)};
+for(const id in SL)$(id).oninput=e=>setAdj(id,+e.target.value);
+function nudgeStep(id){ // 眉峰、眉尾的滑桿不是 mm，先試算一小格會差幾 mm，再換成約 0.5 mm
+ if(id==='rOp')return .05;if(id!=='rArch'&&id!=='rLen')return .5;
+ const key=SL[id],f=id==='rArch'?'hPeak':'len',m0=slideMM();if(!m0)return .1;S[key]+=.1;const m1=slideMM();S[key]-=.1;const g=(m1[f]-m0[f])/.1;return g>.5?.5/g:.1}
+$('sliders').onclick=e=>{const b=e.target.closest('button[data-n]');if(b)setAdj(b.dataset.n,adjNow(b.dataset.n)+b.dataset.d*nudgeStep(b.dataset.n))};
+$('sideSel').onclick=e=>{const b=e.target.closest('button');if(b){S.side=b.dataset.s;update()}};
+$('bLevel').onclick=()=>{S.level=S.level?0:1;update()};
+$('adjReset').onclick=()=>{Object.assign(S,adjZero(),{side:'',arch:0,len:0,th:null,userTh:false});update()};
 const tog=(id,key)=>{$(id).onclick=()=>{S[key]=!S[key];update()}};
 const DOC_DEF={
 pre:`■ 紋眉後會有的正常變化（請先了解）
@@ -2888,6 +2917,7 @@ $('sendPre').onclick=()=>sendDoc('pre');$('sendPost').onclick=()=>sendDoc('post'
 $('shotConsent').onclick=()=>shareCanvas(docCard('consent'),'紋眉同意書');
 const preAppend=()=>$('attachPre').checked?'\n\n'+docShareText('pre').replace(/^【紋眉前注意事項】\n[^\n]*\n/,'【紋眉前注意事項】\n'):'';
 tog('bGuide','guide');tog('bGl','showGl');tog('bErase','erase');for(const [id,key] of [['bCompare','compare'],['bTrim','trim'],['bDims','dims']])$(id).onclick=()=>{const on=!S[key];S.compare=S.trim=S.dims=false;S[key]=on;update()}; // 看原圖、修眉範圍、尺寸標註一次只開一個
+$('bZoom').onclick=()=>{S.zoom=!S.zoom;update()};
 $('calib').oninput=e=>{S.calib=e.target.value;if(!S.userTh)S.th=null;update()};
 $('copy').onclick=()=>{navigator.clipboard.writeText($('sum').textContent).then(()=>{$('copied').textContent='已複製'},()=>{$('copied').textContent='無法自動複製，請長按上方文字選取'})};
 
@@ -2928,16 +2958,17 @@ function lineAtY(a,b,y){return a.x+(b.x-a.x)*(y-a.y)/((b.y-a.y)||1e-6)}
 function browShape(sd,g,sh){
  const D=g.irisD,eyeW=dist(sd.in,sd.out);
  const pxmm=pxPerMm(g); // 和尺寸標註同一個比例尺（含內眼角校正）
- const baseY=sd.lo[0].y;
- const hc={x:sd.in.x-eyeW*.04,y:baseY-(S.th||6.5)*pxmm*sh.th/2};
+ const sk=sideK(sd),vTh=Math.max(3,effV('th',sk)),vArch=effV('arch',sk),vLen=effV('len',sk);
+ const baseY=S.level?(g.sides[0].lo[0].y+g.sides[1].lo[0].y)/2:sd.lo[0].y; // 左右同高：以兩眼外角連線為水平，取兩邊平均
+ const hc={x:sd.in.x-eyeW*.04+(effV('gap')/2+(+S['gap'+sk]||0))*pxmm,y:baseY-vTh*pxmm*sh.th/2-effV('y',sk)*pxmm};
  const fw2=FACE_TWEAK[S.face]||{};
- const arch=(sh.arch+(fw2.arch||0)+S.arch*.3)*D;
+ const arch=(sh.arch+(fw2.arch||0)+vArch*.3)*D;
  const py=hc.y-arch;
  const irisOuter={x:sd.iris.x+sd.irisR,y:sd.iris.y};
  let px=lineAtY(sd.ala,irisOuter,py);
- const ty=hc.y-(sh.tail+(fw2.tail||0)+S.arch*.08)*D;
+ const ty=hc.y-(sh.tail+(fw2.tail||0)+vArch*.08)*D;
  let tx=lineAtY(sd.ala,sd.out,ty);
- tx=hc.x+(tx-hc.x)*(1+S.len*.24+(sh.len||0)+(fw2.len||0)); // 眉尾長度：±1 約差四分之一
+ tx=hc.x+(tx-hc.x)*(1+vLen*.24+(sh.len||0)+(fw2.len||0)); // 眉尾長度：±1 約差四分之一
  if(sh.peakT)px=hc.x+(tx-hc.x)*sh.peakT;
  else px=Math.min(px,hc.x+(tx-hc.x)*(sh.peakMax||.68)); // 鼻翼到黑眼球外緣的線在眉眼距寬時會跑到眼尾外，最多到全長約 2/3
  const P=[hc,{x:px,y:py},{x:tx,y:ty}];
@@ -2955,7 +2986,7 @@ function browShape(sd,g,sh){
   pts.push(lerp(lin,cr,sh.curve));
  }
  const pk=(px-hc.x)/(tx-hc.x),up=[],lo=[],ws=[],ns=[];
- const tH=3/N,headF=(1-.08*Math.min(1,tH/pk))*(.6+.4*Math.min(1,tH/.07)),thPx=(S.th||6.5)*pxmm/headF; // 讓眉頭（標註量的位置）剛好等於滑桿的 mm
+ const tH=3/N,headF=(1-.08*Math.min(1,tH/pk))*(.6+.4*Math.min(1,tH/.07)),thPx=vTh*pxmm/headF; // 讓眉頭（標註量的位置）剛好等於滑桿的 mm
  for(let i=0;i<=N;i++){
   const t=i/N,p=pts[i],q=pts[Math.min(N,i+1)],r=pts[Math.max(0,i-1)];
   let d=sub(q,r);d=mul(d,1/(len(d)||1));const n={x:-d.y,y:d.x};
@@ -3516,7 +3547,7 @@ function ita([r,g,b]){ // sRGB → Lab，算 ITA°
  const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const L=116*h(Y)-16,bb=200*(h(Y)-h(Z));
  return Math.atan2(L-50,bb)*180/Math.PI;
 }
-const clearCalib=()=>{S.calib='';$('calib').value=''}; // 內眼角距離是每位客人自己的，換照片就清掉
+const clearCalib=()=>{S.calib='';$('calib').value='';Object.assign(S,adjZero(),{side:''})}; // 內眼角距離、間距、高低和左右差是每張臉自己的，換照片就清掉
 function setFace(L){
  LM=L;G=buildGeom(L);
  S.faceAuto=L.src==='manual'?null:classify(G);
@@ -3594,8 +3625,12 @@ function trimSide(sd,b,back,D){
  // 膚色亮度：原眉和新眉以外的地方
  const lum=i=>.299*px[i]+.587*px[i+1]+.114*px[i+2];
  const bt=browThresh(px,i=>om[i+3]>127||nm[i+3]>127),th=bt.ok?bt.th:0;
+ // 毛和毛中間的空隙也算原眉：把深色點糊成密度，再看夠不夠密，才不會變成一條一條
+ let den=new Float32Array(w*h);for(let i=0;i<den.length;i++)den[i]=om[i*4+3]>127&&lum(i*4)<th?1:0;
+ const br=Math.max(1,Math.round(D*sc*.1)),pass=(src,step,cnt,other,ostep)=>{const d=new Float32Array(src.length);for(let q=0;q<other;q++){let v=0;const at=k=>k<0||k>=cnt?0:src[q*ostep+k*step];for(let k=-br;k<br;k++)v+=at(k);for(let k=0;k<cnt;k++){v+=at(k+br);d[q*ostep+k*step]=v/(2*br+1);v-=at(k-br)}}return d};
+ den=pass(pass(den,1,w,h,w),w,h,w,1);
  const out=P.x.createImageData(w,h),o=out.data;
- for(let i=0;i<px.length;i+=4){const inN=nm[i+3]>127,brow=om[i+3]>127&&lum(i)<th;
+ for(let i=0;i<px.length;i+=4){const inN=nm[i+3]>127,brow=om[i+3]>127&&den[i>>2]>.24;
   const near=mm2[i+3]>127;
   if(brow&&!inN&&!near){o[i]=225;o[i+1]=35;o[i+2]=60;o[i+3]=175}
   else if(brow){o[i]=40;o[i+1]=170;o[i+2]=95;o[i+3]=120}
@@ -3611,12 +3646,12 @@ function trimSide(sd,b,back,D){
 function calK(){const cal=+S.calib;if(cal>10&&cal<60&&LM&&LM.eA&&LM.eB&&G){const est=dist(LM.eA.in,LM.eB.in)/G.mm;if(est>0)return cal/est}return 1}
 function pxPerMm(g){return (g||G).mm/calK()} // 每 mm 幾個像素：黑眼球 11.7 mm，有填內眼角實測距離就校正
 function dimScale(){const pxmm=pxPerMm(),cal=+S.calib;return{mm:px=>px/pxmm,cal:cal>10&&cal<60&&calK()!==1}}
-function withSet(st,fn){const ks=['shape','th','arch','len'],old=ks.map(k=>S[k]);if(st)ks.forEach(k=>{if(st[k]!=null)S[k]=k==='shape'?st[k]:+st[k]});try{return fn()}finally{ks.forEach((k,i)=>S[k]=old[i])}}
-function slideMM(st){ // 新眉的實際尺寸（兩邊平均）：全長、眉峰下緣離上眼皮、各段粗細
+function withSet(st,fn){const ks=['shape','th','arch','len',...ADJ],old=ks.map(k=>S[k]);if(st)ks.forEach(k=>{if(ADJ.includes(k))S[k]=+st[k]||0;else if(st[k]!=null)S[k]=k==='shape'?st[k]:+st[k]});try{return fn()}finally{ks.forEach((k,i)=>S[k]=old[i])}}
+function slideMM(st,only){ // 新眉的實際尺寸（兩邊平均）：全長、眉峰下緣離上眼皮、各段粗細
  if(!G||!LM)return null;return withSet(st,()=>{const sh=SHAPES.find(x=>x.id===S.shape),pm=pxPerMm(),r={len:0,hPeak:0,headX:0,wHead:0,wPeak:0,wTail:0};
-  for(const sd of G.sides){const b=browShape(sd,G,sh),N=b.pts.length-1,ipk=b.pts.reduce((m,p,i)=>Math.abs(p.x-b.key[1].x)<Math.abs(b.pts[m].x-b.key[1].x)?i:m,0),lid=sd.oT||{x:sd.iris.x,y:sd.iris.y-sd.irisR};
-   r.len+=dist(b.pts[0],b.pts[N])/pm/2;r.hPeak+=(lid.y-b.lo[ipk].y)/pm/2;r.headX+=b.pts[0].x/pm/2;
-   r.wHead+=b.ws[3]/pm/2;r.wPeak+=b.ws[ipk]/pm/2;r.wTail+=b.ws[N-1]/pm/2}
+  const ss=G.sides.filter(q=>!only||sideK(q)===only),n=ss.length;for(const sd of ss){const b=browShape(sd,G,sh),N=b.pts.length-1,ipk=b.pts.reduce((m,p,i)=>Math.abs(p.x-b.key[1].x)<Math.abs(b.pts[m].x-b.key[1].x)?i:m,0),lid=sd.oT||{x:sd.iris.x,y:sd.iris.y-sd.irisR};
+   r.len+=dist(b.pts[0],b.pts[N])/pm/n;r.hPeak+=(lid.y-b.lo[ipk].y)/pm/n;r.headX+=b.pts[0].x/pm/n;
+   r.wHead+=b.ws[3]/pm/n;r.wPeak+=b.ws[ipk]/pm/n;r.wTail+=b.ws[N-1]/pm/n}
   return r})}
 function origBrowSide(sd){ // 從照片找原生眉毛（比膚色深的地方），回傳 mm 量測；找不清楚就回傳 null
  const E=sd.sgn<0?LM.eA:LM.eB;if(!img||!E||!E.up||!E.lo||E.up.length<3)return null;
@@ -3682,7 +3717,7 @@ function dimNote(d){return `${d.cal?'已用兩眼內眼角實測距離校正':'�
 function dimLines(d){ // 文字版（摘要用）；畫面左＝客人的右眉（一般正面照）
  if(!d)return[];return[`兩眉頭間距：${d.gap.toFixed(1)} mm（以下為 畫面左眉／畫面右眉，單位 mm）`,...dimRows(d).map(([t,a,b])=>`${t}：${a}／${b}`),dimNote(d)]}
 function drawDims(){ // 在試戴圖上畫標註線和數字
- const d=browDims();if(!d)return;const D=G.irisD,fs=Math.max(12,D*.34),f=v=>v.toFixed(1);
+ const d=browDims();if(!d)return;const D=G.irisD,fs=S.zoom?Math.max(8,D*.2):Math.max(12,D*.34),f=v=>v.toFixed(1);
  const line=(a,b,col)=>{ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
   const ang=Math.atan2(b.y-a.y,b.x-a.x),h=D*.16;for(const [p,s] of [[a,1],[b,-1]]){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*h*Math.cos(ang-.45),p.y+s*h*Math.sin(ang-.45));ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+s*h*Math.cos(ang+.45),p.y+s*h*Math.sin(ang+.45));ctx.stroke()}};
  const label=(p,t,col)=>{ctx.font=`700 ${fs}px "Noto Sans TC",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const w=ctx.measureText(t).width+fs*.5;
@@ -3949,6 +3984,11 @@ function draw(){
 // 手機上把臉放大置中：以臉寬約佔預覽框九成來縮放，裁掉多餘的背景
 function fitPreview(){
  const box=cv.parentElement;if(!box||!cv.style)return;
+ const zb=$('bZoom');if(zb)zb.hidden=!G||!!cropR||!!manual;
+ if(S.zoom&&G&&LM&&!cropR&&!manual&&box.clientWidth&&cv.width){ // 放大眉眼：兩眼外角左右各留一點，中心放在眉毛和眼睛中間
+  const mob=typeof matchMedia==='function'&&matchMedia('(max-width:899px)').matches,bw=box.clientWidth,k0=mob?1:bw/cv.width,bh=mob?box.clientHeight:cv.height*k0;
+  const s=bw/(dist(LM.eA.out,LM.eB.out)*1.5),c=G.fromF({x:0,y:-dist(LM.eA.out,LM.eB.out)*.1}),w=cv.width*s,h=cv.height*s,x=Math.min(0,Math.max(bw-w,bw/2-c.x*s)),y=Math.min(0,Math.max(bh-h,bh/2-c.y*s));
+  cv.style.transformOrigin='0 0';cv.style.width=mob?w+'px':'';cv.style.height=mob?h+'px':'';cv.style.transform=`translate(${x}px,${y}px)`+(mob?'':` scale(${s/k0})`);return}
  if(typeof matchMedia!=='function'||!matchMedia('(max-width:899px)').matches){cv.style.width='';cv.style.height='';cv.style.transform='';return}
  const bw=box.clientWidth,bh=box.clientHeight;if(!bw||!bh||!cv.width)return;
  let s=Math.min(bw/cv.width,bh/cv.height),fx=cv.width/2,fy=cv.height/2;
@@ -3978,13 +4018,10 @@ function update(){
  syncGlc();
  {const sk=camLive?'cam':!LM?null:LM.src==='demo'?'demo':srcKind;syncChips('cDk',LM&&LM.src==='demo'?(LM.faceId?'photo':'draw'):'');for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
- $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p>`:''}
- {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
-  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');
-  const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
+ $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
  const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
- const ht=hairTryOn()?HAIRTRY.find(x=>x.id===S.hairTry):null;if(ht&&!S.userColor)S.color=ht.brow; // 試戴新髮色時，眉色先跟著新髮色
+ const ht=hairTryOn()?HAIRTRY.find(x=>x.id===S.hairTry):null;if(ht&&!S.userColor)S.color=ht.brow;for(const [el,k] of [['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]); // 試戴新髮色時，眉色先跟著新髮色
  // 分析
  let stats='',notes=[];
  if(G){
@@ -4020,14 +4057,21 @@ function update(){
  $('tech').innerHTML=(bad.length?`<li class="warn">有勾選「${bad.join('、')}」：這些情況施作風險較高，建議先請客人諮詢醫師或暫緩施作。</li>`:'')
   +adv.t.map(x=>`<li>${x}</li>`).join('')+adv.c.map(x=>`<li>${x}</li>`).join('')
   +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
+ if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p><p style="margin:4px 0 0"><b style="color:#1d4ed8">■</b> 眉頭距中線　<b style="color:#7c3aed">■</b> 全長　<b style="color:#0f766e">■</b> 眉下緣高度　<b style="color:#9b2f5a">■</b> 眉峰粗細</p>`:''}
+ {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
+  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');if(S.zoom&&!S.compare)parts.push('模擬效果');{const z=$('bZoom');z.setAttribute('aria-pressed',S.zoom);z.textContent=S.zoom?'看整張臉':'放大眉眼'}
+  const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
  // 微調
- $('rTh').value=S.th??6.5;$('oTh').textContent=`${(S.th??6.5).toFixed(1)}mm`;
- $('rArch').value=S.arch;$('rLen').value=S.len;
- {const m=slideMM(),c=origCmp(m),o=origBrow();
-  $('oArch').textContent=m?`離上眼皮約 ${m.hPeak.toFixed(1)} mm`:sg(S.arch);$('oLen').textContent=m?`全長約 ${m.len.toFixed(1)} mm`:sg(S.len);
+ for(const id in SL)$(id).value=adjNow(id);
+ for(const b of $('sideSel').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.s===S.side));$('bLevel').setAttribute('aria-pressed',!!S.level);
+ $('sideMsg').textContent=S.side?`現在只調${S.side==='A'?'畫面左眉':'畫面右眉'}，另一邊不動（濃淡是兩邊一起）。`:'';
+ $('oTh').textContent=`${effV('th',S.side).toFixed(1)} mm`;
+ {const v=adjNow('rY');$('oY').textContent=v?`${v>0?'往上':'往下'} ${Math.abs(v).toFixed(1)} mm`:'原位'}
+ {const m=slideMM(null,S.side),c=origCmp(slideMM()),o=origBrow();
+  $('oArch').textContent=m?`${m.hPeak.toFixed(1)} mm`:sg(S.arch);$('oLen').textContent=m?`${m.len.toFixed(1)} mm`:sg(S.len);$('oGap').textContent=m?(S.side?`離中線 ${m.headX.toFixed(1)} mm`:`${(m.headX*2).toFixed(1)} mm`):'—';
   $('thAuto').textContent=m?`依「${SHAPES.find(x=>x.id===S.shape).name}」算出：眉峰約 ${m.wPeak.toFixed(1)} mm、眉尾約 ${m.wTail.toFixed(1)} mm`:'';
   $('cmpOrig').textContent=m?(c?`和原眉比：${c.join('、')}（原眉全長約 ${o.len.toFixed(1)} mm）`:CMP_NONE):''}
- $('rOp').value=S.op;$('oOp').textContent=`${Math.round(S.op*100)}%`;
+ $('oOp').textContent=`${Math.round(S.op*100)}%`;
  for(const b of $('sw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===S.color));
  {const drawn=!LM||(LM.src==='demo'&&LM.kind!=='photo');$('hairTryBox').hidden=drawn;$('hairTryOff').hidden=!(LM&&drawn);
   for(const b of $('hsw').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.k===(S.hairTry||'orig')));
@@ -4044,7 +4088,7 @@ function update(){
   `膚色：${DEPTH[S.depth]||'未選'}／${TONE[S.tone]}　膚質：${SKIN[S.skin]}　髮色：${HAIR[S.hair]}${hairTryOn()?`（試戴：${HAIRTRY.find(x=>x.id===S.hairTry).name}）`:''}`,
   `原生眉：${BROW[S.brow]}　五官：${EYES[S.eye]}／${LIDS[S.lid]}／${NOSE[S.nose]}`,
   `眼鏡：${S.gl==='none'?'不戴':`${GL[S.gl]}、${GLW[S.glw]}、${GLS[S.gls]}、${GLM[S.glm]||''}${GLC[S.glc]||''}`}`,
-  `想呈現的感覺：${MOODS[S.mood]}`,
+  `想呈現的感覺：${MOODS[S.mood]}`,...(t=>t?[`位置微調：${t}`]:[])(adjText()),
   ...(picked?[`客人選定：${lookLabel(picked).name}（${lookLabel(picked).line}）`]:[]),
   ...(G&&LM?['尺寸（估算）：',...dimLines(browDims()).map(t=>'　'+t)]:[]),
   ...(S.final?[`最終確認：${lookLabel({set:S.final.set}).name}（${lookLabel({set:S.final.set}).line}）・確認時間 ${S.final.at}`]:[]),
@@ -4063,7 +4107,7 @@ async function lookPut(x){try{const d=await db();await new Promise((ok,no)=>{con
 async function lookDel(id){try{const d=await db();await new Promise((ok,no)=>{const t=d.transaction('looks','readwrite');t.objectStore('looks').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}catch{memLooks=memLooks.filter(l=>l.id!==id)}}
 const clientKey=()=>`${$('who').value.trim()}|${$('appt').value}`;
 const sg=v=>{v=+v||0;return v>0?`+${v.toFixed(2)}`:v.toFixed(2)};
-const LOOK_KEYS=['shape','th','arch','len','op','color','tech','gl','glw','gls','glm','glc','showGl'];
+const LOOK_KEYS=['shape','th','arch','len','op','color','tech','gl','glw','gls','glm','glc','showGl',...ADJ];
 function lookLabel(x){const st=x.set,sh=SHAPES.find(v=>v.id===st.shape),cl=COLORS.find(c=>c.id===st.color);
  return{name:sh?sh.name:'',line:`${TECHS[st.tech]}・${cl?cl.name:''}・眉頭${(+st.th||6.5).toFixed(1)}mm・${(m=>{if(!m)return`眉峰${sg(st.arch)}・眉尾${sg(st.len)}`;const c=origCmp(m),o=origBrow();return`全長約${m.len.toFixed(0)}mm・眉峰離眼${m.hPeak.toFixed(0)}mm`+(c?`・比原眉${cmpW(m.len-o.len,'長','短').replace(' mm','mm')}`:'')})(slideMM(st))}・濃淡${Math.round((st.op??.8)*100)}%`+(st.gl&&st.gl!=='none'?`・${GL[st.gl].replace(/（.*）/,'')}`:'')}}
 async function renderLooks(){
@@ -4072,9 +4116,9 @@ async function renderLooks(){
  $('looks').innerHTML=a.length?a.map((x,i)=>{const lb=lookLabel(x);return`<div class="look${x.picked?' pick':''}"><img src="${esc(x.img)}" alt="${String.fromCharCode(65+i)} 款預覽" data-a="${esc(x.id)}"><div class="lb"><b>${String.fromCharCode(65+i)}. ${esc(lb.name)}${x.picked?'<span class="badge">客人選定</span>':''}</b>${esc(lb.line)}</div><div class="bt"><button data-p="${esc(x.id)}">${x.picked?'取消選定':'選這款'}</button><button data-u="${esc(x.id)}">用目前設定更新</button><button data-d="${esc(x.id)}">刪除</button></div></div>`}).join(''):'<p class="small">還沒有收藏。調好一款眉形後按「加入比較」。</p>';
  update();
 }
-function snapLook(){const g=S.guide;S.guide=false;draw();const t=fitCanvas(cv,cv.width,cv.height,900);S.guide=g;draw();
+function snapLook(){const g=S.guide,z=S.zoom;S.guide=S.zoom=false;draw();const t=fitCanvas(cv,cv.width,cv.height,900);S.guide=g;S.zoom=z;draw();
  const set={};for(const k of LOOK_KEYS)set[k]=S[k];return{img:t.toDataURL('image/jpeg',.85),set}}
-const sameSet=(a,b)=>LOOK_KEYS.every(k=>String(a[k])===String(b[k]));
+const sameSet=(a,b)=>LOOK_KEYS.every(k=>String(a[k]??(ADJ.includes(k)?0:a[k]))===String(b[k]??(ADJ.includes(k)?0:b[k])));
 $('addLook').onclick=async()=>{
  if(!img||!G){$('lookMsg').textContent='先放一張照片並完成分析';return}
  const cur={};for(const k of LOOK_KEYS)cur[k]=S[k];
@@ -4086,7 +4130,7 @@ $('addLook').onclick=async()=>{
 };
 $('looks').onclick=async e=>{const b=e.target.closest('[data-a],[data-p],[data-d],[data-u]');if(!b)return;const a=await lookAll();
  if(b.dataset.u){const x=a.find(l=>l.id===b.dataset.u);if(x&&img&&G){Object.assign(x,snapLook());await lookPut(x);$('lookMsg').textContent='已用目前設定更新這張';renderLooks()}return} // 把這張收藏換成目前的設定和畫面
- if(b.dataset.a){const x=a.find(l=>l.id===b.dataset.a);if(x){Object.assign(S,x.set,{userShape:true,userTech:true,userColor:true,userTh:true,_thShape:x.set.shape});update();cv.scrollIntoView({behavior:'smooth',block:'start'})}}
+ if(b.dataset.a){const x=a.find(l=>l.id===b.dataset.a);if(x){Object.assign(S,adjZero(),x.set,{userShape:true,userTech:true,userColor:true,userTh:true,_thShape:x.set.shape});update();cv.scrollIntoView({behavior:'smooth',block:'start'})}}
  if(b.dataset.p){for(const l of a.filter(l=>l.client===clientKey())){const v=l.id===b.dataset.p?!l.picked:false;if(v!==l.picked){l.picked=v;await lookPut(l)}}renderLooks()}
  if(b.dataset.d){if(b.dataset.c){await lookDel(b.dataset.d);renderLooks()}else{b.dataset.c='1';b.textContent='確定刪除'}}};
 async function buildSheet(title='眉形方案比較・尚未決定'){
@@ -4120,7 +4164,7 @@ $('lookLine').onclick=async()=>{
 };
 // ---------- 傳給客人：方案（尚未決定）和最終確認分開 ----------
 let sendReady={}; // 圖片準備太久時手機會擋分享，就先存起來讓她再按一次
-const snapNoGuide=max=>{const g=S.guide;S.guide=false;draw();const c=fitCanvas(cv,cv.width,cv.height,max);S.guide=g;draw();return c};
+const snapNoGuide=max=>{const g=S.guide,z=S.zoom;S.guide=S.zoom=false;draw();const c=fitCanvas(cv,cv.width,cv.height,max);S.guide=g;S.zoom=z;draw();return c};
 async function shareOut(kind,make,text){
  try{navigator.clipboard&&navigator.clipboard.writeText(text).catch(()=>{})}catch(e){} // 先複製文字，萬一 LINE 只收到圖片可以貼上
  const ready=sendReady[kind];sendReady[kind]=null;
@@ -4138,13 +4182,17 @@ $('sendClient').onclick=async()=>{
  const text=`【眉形方案・請選擇】\n${who?who+' 您好，':''}這是今天試的眉形方案，還沒有決定，${lines.length?'請回覆喜歡的代號（例如 A）：\n'+lines.join('\n'):'可以先看看試戴的樣子：'}\n\n${$('sum').textContent}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。${preAppend()}`;
  await shareOut('plan',async()=>{const r=await buildSheet().catch(()=>null);if(r)return toFile(r.c,'眉形方案比較');if(!img||!G)return null;return toFile(snapNoGuide(1200),'眉形試戴')},text);
 };
+function adjText(st){ // 有調間距、高低或左右差時，列出來給紋眉師和客人看
+ const v=k=>+(st||S)[k]||0,n=(k,a,b)=>v(k)?`${v(k)>0?a:b}約 ${Math.abs(v(k)).toFixed(1)} mm`:'',out=[n('gap','眉頭間距加寬','眉頭間距縮小'),n('y','整體提高','整體降低'),v('level')?'左右眉同高':''];
+ for(const [a,t] of [['A','畫面左眉'],['B','畫面右眉']]){const q=[n('th'+a,'加粗','改細'),n('y'+a,'提高','降低'),n('gap'+a,'眉頭往外','眉頭往內'),v('arch'+a)?`眉峰${v('arch'+a)>0?'較高':'較低'}`:'',v('len'+a)?`眉尾${v('len'+a)>0?'較長':'較短'}`:''].filter(Boolean);if(q.length)out.push(`${t}另外${q.join('、')}`)}
+ return out.filter(Boolean).join('、')}
 function finalLines(st){const lb=lookLabel({set:st}),cl=COLORS.find(c=>c.id===st.color);
- return[`眉形：${lb.name}`,`技法：${TECHS[st.tech]}`,`色料：${cl?cl.name:''}`,...(m=>{if(!m)return[`眉頭粗細：約 ${(+st.th||6.5).toFixed(1)} mm`,`眉峰：${sg(st.arch)}`,`眉尾長度：${sg(st.len)}`];const c=origCmp(m);return[`粗細：眉頭 ${(+st.th||6.5).toFixed(1)}・峰 ${m.wPeak.toFixed(1)}・尾 ${m.wTail.toFixed(1)} mm`,`全長：約 ${m.len.toFixed(1)} mm`,`眉峰離上眼皮：約 ${m.hPeak.toFixed(1)} mm`,`和原眉比：${c?c.join('、'):CMP_NONE}`]})(slideMM(st)),`濃淡：${Math.round((st.op??.8)*100)}%`,
+ return[`眉形：${lb.name}`,`技法：${TECHS[st.tech]}`,`色料：${cl?cl.name:''}`,...(m=>{if(!m)return[`眉頭粗細：約 ${(+st.th||6.5).toFixed(1)} mm`,`眉峰：${sg(st.arch)}`,`眉尾長度：${sg(st.len)}`];const c=origCmp(m);return[`粗細：眉頭 ${(+st.th||6.5).toFixed(1)}・峰 ${m.wPeak.toFixed(1)}・尾 ${m.wTail.toFixed(1)} mm`,`全長：約 ${m.len.toFixed(1)} mm`,`眉峰離上眼皮：約 ${m.hPeak.toFixed(1)} mm`,`和原眉比：${c?c.join('、'):CMP_NONE}`]})(slideMM(st)),`濃淡：${Math.round((st.op??.8)*100)}%`,...(t=>t?[`位置微調：${t}`]:[])(adjText(st)),
   `眼鏡：${st.gl&&st.gl!=='none'?`${GL[st.gl].replace(/（.*）/,'')}・${GLW[st.glw]}・${GLS[st.gls]}・${GLM[st.glm]||''}${GLC[st.glc]||''}`:'不戴'}`]}
 function wrapText(rows){ // 補色說明換行（每行約 36 個字）
  const out=[];for(const [t,v] of rows){const s2=`${t}：${v}`;for(const para of s2.split('\n')){let ln='';for(const ch of para){ln+=ch;if(ln.length>=36){out.push([ln,false]);ln=''}}if(ln)out.push([ln,false])}}return out}
 function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認」章＋完整參數
- const W=900,top=150,ih=900,ex=80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=false,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
+ const W=900,top=150,ih=900,adj=adjText(st),ex=adj?80+36*Math.ceil(adj.length/32)+8:80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=false,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
  x.fillStyle='#fffaf6';x.fillRect(0,0,W,c.height);x.fillStyle='#3a2319';x.fillRect(0,0,W,top);
  x.fillStyle='#fff';x.font='900 52px "Noto Sans TC",sans-serif';x.fillText('最終確認眉形',36,72);
  const who=$('who').value.trim();x.font='26px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText(`${who?who+'　':''}${date}`,38,118);
@@ -4157,10 +4205,10 @@ function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認
  x.save();x.translate(W-150,top+140);x.rotate(-.22);x.strokeStyle='rgba(190,30,45,.9)';x.fillStyle='rgba(190,30,45,.9)';x.lineWidth=7;x.beginPath();x.arc(0,0,92,0,7);x.stroke();x.lineWidth=3;x.beginPath();x.arc(0,0,78,0,7);x.stroke();
  x.font='900 46px "Noto Sans TC",sans-serif';x.textAlign='center';x.fillText('已確認',0,16);x.font='18px "Noto Sans TC",sans-serif';x.fillText(date,0,48);x.restore();
  const ls=finalLines(st);x.fillStyle='#2a1c15';x.font='700 30px "Noto Sans TC",sans-serif';x.fillText(ls[0],36,top+ih+50);
- x.font='25px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';const two=ls.slice(1).filter(t=>!t.startsWith('和原眉比')),cmpL=ls.find(t=>t.startsWith('和原眉比'));
+ x.font='25px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';const two=ls.slice(1).filter(t=>!/^(和原眉比|位置微調)/.test(t)),cmpL=ls.find(t=>t.startsWith('和原眉比'));
  two.forEach((t,i)=>x.fillText(t,36+(i%2)*430,top+ih+100+Math.floor(i/2)*44));
- if(cmpL){x.font='23px "Noto Sans TC",sans-serif';x.fillStyle='#7a3a55';const yb=top+ih+100+Math.ceil(two.length/2)*44,parts=cmpL.split('、');let ln='',yy=yb;
-  for(const q of parts){const t=ln?ln+'、'+q:q;if(x.measureText(t).width>W-72&&ln){x.fillText(ln+'、',36,yy);yy+=36;ln=q}else ln=t}x.fillText(ln,36,yy)}
+ if(cmpL){x.font='23px "Noto Sans TC",sans-serif';x.fillStyle='#7a3a55';const yb=top+ih+100+Math.ceil(two.length/2)*44,parts=(cmpL+(adj?'\n位置微調：'+adj:'')).split('\n').flatMap((l,i)=>l.split('、').map((q,j)=>[q,i&&!j]));let ln='',yy=yb;
+  for(const [q,nl] of parts){if(nl&&ln){x.fillText(ln,36,yy);yy+=36;ln=''}const t=ln?ln+'、'+q:q;if(x.measureText(t).width>W-72&&ln){x.fillText(ln+'、',36,yy);yy+=36;ln=q}else ln=t}x.fillText(ln,36,yy)}
  if(withTrim){ // 修眉範圍圖：以雙眉為中心裁一條
   const y0=top+ih+300+ex;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('修眉範圍',36,y0+10);
   const keep=[S.trim,S.showGl];S.trim=true;S.showGl=false;const tn=snapNoGuide(1400);[S.trim,S.showGl]=keep;draw();

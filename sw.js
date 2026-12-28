@@ -1,5 +1,5 @@
 // 離線快取：第一次開啟時把程式、模型和圖示都存到手機，之後沒網路也能用
-const CACHE = 'brow-app-v48';
+const CACHE = 'brow-app-v49';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './vision_bundle.mjs', './face_landmarker.task', './hair_segmenter.tflite',
   './vision_wasm_internal.js', './vision_wasm_internal.wasm',
