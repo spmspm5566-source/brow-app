@@ -76,6 +76,7 @@ main{padding:16px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .row button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .row button[aria-pressed=true]::before{content:'✓ '}
+.row button.na{opacity:.45;cursor:default}
 .viewtag{position:absolute;top:8px;right:8px;max-width:70%;background:rgba(20,12,9,.72);color:#fff;font-size:13px;line-height:1.35;padding:4px 10px;border-radius:999px;z-index:2;pointer-events:none}
 .cv.cropping .viewtag{display:none}
 [hidden]{display:none!important}
@@ -3996,7 +3997,8 @@ function update(){
  syncGlc();
  {const sk=camLive?'cam':!LM?null:LM.src==='demo'?'demo':srcKind;syncChips('cDk',LM&&LM.src==='demo'?(LM.faceId?'photo':'draw'):'');for(const [id,k] of [['camBtn','cam'],['fileBtn','file'],['demo','demo']]){const el=$(id);if(el&&el.classList)el.classList.toggle('on',sk===k)}}
  for(const [el,k] of [['cFace','face'],['cDepth','depth'],['cTone','tone'],['cHair','hair'],['cSkin','skin'],['cBrow','brow'],['cMood','mood'],['cEye','eye'],['cLid','lid'],['cNose','nose'],['cHs','hs'],['cGl','gl'],['cGlw','glw'],['cGls','gls'],['cGlm','glm'],['cGlc','glc'],['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]);
- $('bGuide').setAttribute('aria-pressed',S.guide);$('bErase').setAttribute('aria-pressed',S.erase);$('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;
+ for(const [id,on,na] of [['bGuide',S.guide,S.compare],['bErase',S.erase,S.compare||S.trim],['bGl',S.showGl,S.compare]]){const b=$(id);b.setAttribute('aria-pressed',!!on&&!na);b.disabled=!!na;b.classList.toggle('na',!!na)} /* 畫面上沒套用的就不打勾並灰掉；設定還記著，關掉看原圖或修眉範圍會自動回來 */
+ $('bCompare').setAttribute('aria-pressed',S.compare);$('bTrim').setAttribute('aria-pressed',!!S.trim);$('trimLegend').hidden=!S.trim;$('bDims').setAttribute('aria-pressed',!!S.dims);$('dimsBox').hidden=!S.dims;
  const recs=recommend();if(!S.userShape)S.shape=recs[0].id;
  const adv=techAdvice();if(!S.userTech)S.tech=adv.tech;if(!S.userColor)S.color=adv.col;
  const ht=hairTryOn()?HAIRTRY.find(x=>x.id===S.hairTry):null;if(ht&&!S.userColor)S.color=ht.brow;for(const [el,k] of [['cTech','tech'],['cShape','shape'],['qShape','shape']])syncChips(el,S[k]); // 試戴新髮色時，眉色先跟著新髮色
@@ -4026,7 +4028,7 @@ function update(){
   if(LM.src==='auto')notes.push('照片的光線、角度和表情都會影響判斷，臉型可以直接點選修正');
  }else stats='<div class="stat"><b>—</b><span>先上傳照片或用示範臉</span></div>',notes=[FACE_WHY[S.face]||'選一個臉型看搭配原則'];
  $('stats').innerHTML=stats;$('notes').innerHTML=notes.filter(Boolean).map(n=>`<li>${n}</li>`).join('');
- $('glMore').hidden=S.gl==='none';$('bGl').setAttribute('aria-pressed',S.showGl);$('bGl').hidden=S.gl==='none';
+ $('glMore').hidden=S.gl==='none';$('bGl').hidden=S.gl==='none';
  $('eyeAuto').textContent=S.eyeAuto&&LM&&LM.src==='auto'?`（照片估計：${EYES[S.eyeAuto]}，可手動改）`:'';
  $('skinAuto').textContent=S.depthAuto&&LM&&LM.src==='auto'?`（照片估計：${DEPTH[S.depthAuto]}，受燈光影響，可手動改）`:'';
  $('recs').innerHTML=recs.slice(0,3).map((r,i)=>`<button data-k="${r.id}" aria-pressed="${r.id===S.shape}"><span class="sc">${r.sc.toFixed(1)} 分</span><b>${i+1}. ${r.name}</b><p>${r.feel}${r.why.length?'。'+r.why.join('，'):''}</p></button>`).join('')
@@ -4037,7 +4039,7 @@ function update(){
   +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
  if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p><p style="margin:4px 0 0"><b style="color:#1d4ed8">■</b> 眉頭距中線　<b style="color:#7c3aed">■</b> 全長　<b style="color:#0f766e">■</b> 眉下緣高度　<b style="color:#9b2f5a">■</b> 眉峰粗細</p>`:''}
  {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
-  if(!S.compare){if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');if(S.zoom&&!S.compare)parts.push('模擬效果');{const z=$('bZoom');z.setAttribute('aria-pressed',S.zoom);z.textContent=S.zoom?'看整張臉':'放大眉眼'}
+  if(!S.compare){if(S.erase&&!S.trim)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');if(S.zoom&&!S.compare)parts.push('模擬效果');{const z=$('bZoom');z.setAttribute('aria-pressed',S.zoom);z.textContent=S.zoom?'看整張臉':'放大眉眼'}
   const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
  // 微調
  for(const id in SL)$(id).value=adjNow(id);
@@ -4120,7 +4122,7 @@ async function buildSheet(title='眉形方案比較・尚未決定'){
  a.forEach((l,i)=>{const im=ims[i],cx=(i%cols)*cw,cy=60+Math.floor(i/cols)*(ch+lh);if(im){const k=Math.max(cw/im.width,ch/im.height),w=im.width*k,h=im.height*k;x.save();x.beginPath();x.rect(cx+6,cy,cw-12,ch);x.clip();x.drawImage(im,cx+cw/2-w/2,cy+ch/2-h/2,w,h);x.restore()}
   if(l.picked){x.strokeStyle='#9b2f5a';x.lineWidth=8;x.strokeRect(cx+10,cy+4,cw-20,ch-8)}
   const lb=lookLabel(l);x.fillStyle='#2a1c15';x.font='700 24px "Noto Sans TC",sans-serif';x.fillText(`${String.fromCharCode(65+i)}. ${lb.name}${l.picked?'（選定）':''}`,cx+12,cy+ch+30);x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#6f5d53';(()=>{const k=lb.line.indexOf('・眉峰');const a1=k>0?lb.line.slice(0,k):lb.line,a2=k>0?lb.line.slice(k+1):'';x.fillText(a1,cx+12,cy+ch+56);if(a2)x.fillText(a2,cx+12,cy+ch+56+24)})()});
- x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴和恢復期都是模擬效果，實際成果因膚質而異。',16,c.height-18);
+ x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴是模擬效果，實際成果因膚質而異。',16,c.height-18);
  return{c,a};
 }
 $('lookSheet').onclick=async()=>{const r=await buildSheet();if(r)shareCanvas(r.c,'眉形比較')};
@@ -4157,7 +4159,7 @@ const toFile=async(c,name)=>({c,name,file:new File([await new Promise(ok=>c.toBl
 $('sendClient').onclick=async()=>{
  const who=$('who').value.trim(),key=clientKey(),a=(await lookAll()).filter(l=>l.client===key).sort((x,y)=>x.created-y.created);
  const lines=a.map((l,i)=>{const lb=lookLabel(l);return`${String.fromCharCode(65+i)}. ${lb.name}（${lb.line}）`});
- const text=`【眉形方案・請選擇】\n${who?who+' 您好，':''}這是今天試的眉形方案，還沒有決定，${lines.length?'請回覆喜歡的代號（例如 A）：\n'+lines.join('\n'):'可以先看看試戴的樣子：'}\n\n${$('sum').textContent}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。${preAppend()}`;
+ const text=`【眉形方案・請選擇】\n${who?who+' 您好，':''}這是今天試的眉形方案，還沒有決定，${lines.length?'請回覆喜歡的代號（例如 A）：\n'+lines.join('\n'):'可以先看看試戴的樣子：'}\n\n${$('sum').textContent}\n試戴是模擬效果，實際成果因膚質而異。${preAppend()}`;
  await shareOut('plan',async()=>{const r=await buildSheet().catch(()=>null);if(r)return toFile(r.c,'眉形方案比較');if(!img||!G)return null;return toFile(snapNoGuide(1200),'眉形試戴')},text);
 };
 function adjText(st){ // 有調間距、高低或左右差時，列出來給紋眉師和客人看
@@ -4206,7 +4208,7 @@ function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認
  if(cl0.length){ // 補色和修改說明
   let yy=top+ih+300+ex+th+dh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('補色和修改說明',36,yy+10);yy+=52;
   x.font='21px "Noto Sans TC",sans-serif';for(const [t,bold] of cwrap){x.fillStyle=bold?'#2a1c15':'#4d3a30';x.font=(bold?'700 ':'')+'21px "Noto Sans TC",sans-serif';x.fillText(t,36,yy);yy+=32}}
- x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調。',36,c.height-24);
+ x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調。',36,c.height-24);
  return c}
 $('sendFinal').onclick=async()=>{
  if(!img||!G){$('copied').textContent='先放照片或用示範臉';return}
@@ -4215,7 +4217,7 @@ $('sendFinal').onclick=async()=>{
  S.final={set:st,at:new Date().toLocaleString('zh-TW',{hour12:false}),date};
  const key=clientKey();for(const l of (await lookAll()).filter(l=>l.client===key)){const v=sameSet(l.set,st);if(v!==!!l.picked){l.picked=v;await lookPut(l)}} // 收藏裡一樣的那款標成選定
  renderLooks();
- const who=$('who').value.trim(),text=`【最終確認眉形】\n${who?who+' 您好，':''}這是我們確認好的眉形：\n${finalLines(st).join('\n')}\n確認日期：${date}${(()=>{const cl=$('finalCare').checked?careLines():[];return cl.length?'\n\n【補色和修改說明】\n'+cl.map(([t,v])=>`${t}：${v}`).join('\n'):''})()}\n試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調，有想改的地方請先告訴我。${preAppend()}`;
+ const who=$('who').value.trim(),text=`【最終確認眉形】\n${who?who+' 您好，':''}這是我們確認好的眉形：\n${finalLines(st).join('\n')}\n確認日期：${date}${(()=>{const cl=$('finalCare').checked?careLines():[];return cl.length?'\n\n【補色和修改說明】\n'+cl.map(([t,v])=>`${t}：${v}`).join('\n'):''})()}\n試戴是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調，有想改的地方請先告訴我。${preAppend()}`;
  await shareOut('final',async()=>toFile(finalCard(st,date),'最終確認眉形'),text);
 };
 // ---------- QR code：客人用自己的手機開 App ----------
