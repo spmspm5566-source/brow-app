@@ -2760,7 +2760,7 @@ const contraList=()=>CONTRA.filter(([k])=>S.contra&&S.contra[k]).map(([,v])=>v);
 const CONTRA=[['preg','懷孕或哺乳中'],['keloid','蟹足腫、容易留疤'],['blood','凝血異常或吃抗凝血藥'],['dm','糖尿病'],['skin','眉周有痘痘、濕疹、發炎'],['psor','乾癬或白斑'],['allergy','過敏體質'],['immune','免疫力不佳']];
 
 // ---------- 狀態 ----------
-let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,heal:'',calib:'',demoKind:'draw',facePick:null};
+let S={final:null,face:null,faceAuto:null,depth:null,depthAuto:null,tone:'unk',hair:'black',skin:'combo',brow:'normal',mood:'soft',eye:'mid',eyeAuto:null,hs:'straight',lid:'double',nose:'mid',gl:'none',glw:'mid',gls:'std',glm:'acetate',glc:'black',showGl:true,contra:{},shape:'std',userShape:false,tech:'powder',userTech:false,th:null,arch:0,len:0,op:.8,color:'nat',userColor:false,guide:true,erase:true,compare:false,trim:false,dims:false,calib:'',demoKind:'draw',facePick:null};
 // 左右分開調和位置：A＝畫面左眉、B＝畫面右眉（和「兩邊一起」的差）；gap 眉頭間距、y 整體高低（往上為正），單位 mm；level＝左右眉同高
 const ADJ=['gap','y','level',...['gap','y','th','arch','len'].flatMap(k=>[k+'A',k+'B'])],adjZero=()=>Object.fromEntries(ADJ.map(k=>[k,0]));
 Object.assign(S,adjZero(),{side:'',zoom:false});
@@ -3181,7 +3181,7 @@ function refreshDemo(){ // 示範臉：選項改了就重畫，保留使用者�
 const MANUAL_STEPS=['畫面左邊那隻眼睛的外眼角','畫面左邊那隻眼睛的內眼角','畫面右邊那隻眼睛的內眼角','畫面右邊那隻眼睛的外眼角','畫面左側鼻翼','畫面右側鼻翼'];
 function fromManual(pts){
  const [ao,ai,bi,bo,na,nb]=pts,ew=(dist(ao,ai)+dist(bi,bo))/2;
- const mk=(o,i,n)=>{const c=mid(o,i),r=ew*.2,dirOut=Math.sign(o.x-i.x);
+ const mk=(o,i,n)=>{const c=mid(o,i),r=ew*.2;
   const up=[0,.25,.5,.75,1].map(t=>({x:i.x+(o.x-i.x)*1.1*t,y:c.y-ew*(.62+.12*Math.sin(t*Math.PI*.9))}));
   const lo=up.map(q=>({x:q.x,y:q.y+ew*.14}));return{out:o,in:i,iris:c,irisR:r,ala:n,up,lo}};
  const eA=mk(ao,ai,na),eB=mk(bo,bi,nb),cx=(ao.x+bo.x)/2,ey=(ao.y+bo.y)/2,W=dist(ao,bo)*1.45;
@@ -3464,7 +3464,6 @@ $('faceFile').onchange=async e=>{
 
 // ---------- 3D 轉角度看：用 MediaPipe 的 478 個立體特徵點做臉部網格，把目前的試戴畫面貼上去 ----------
 let v3={gl:null,yaw:0,pitch:0,auto:false,raf:0,n:0,t0:0};
-function m4mul(a,b){const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];r[i*4+j]=s}return r}
 function m4persp(fov,asp,n,f){const t=1/Math.tan(fov/2),r=new Float32Array(16);r[0]=t/asp;r[5]=t;r[10]=(f+n)/(n-f);r[11]=-1;r[14]=2*f*n/(n-f);return r}
 function m4rot(yaw,pitch,dz){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
  // Rx(pitch)·Ry(yaw)，再往後移 dz（欄主序）
@@ -3543,7 +3542,7 @@ function sampleSkin(L){
 }
 function ita([r,g,b]){ // sRGB → Lab，算 ITA°
  const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92};
- const R=f(r),Gg=f(g),B=f(b),X=(R*.4124+Gg*.3576+B*.1805)/.95047,Y=R*.2126+Gg*.7152+B*.0722,Z=(R*.0193+Gg*.1192+B*.9505)/1.08883;
+ const R=f(r),Gg=f(g),B=f(b),Y=R*.2126+Gg*.7152+B*.0722,Z=(R*.0193+Gg*.1192+B*.9505)/1.08883;
  const h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;const L=116*h(Y)-16,bb=200*(h(Y)-h(Z));
  return Math.atan2(L-50,bb)*180/Math.PI;
 }
@@ -3795,37 +3794,17 @@ function drawHairStrokes(b,back,col,D,tMax,op){ // 飄眉：每根毛是根部�
  }
  ctx.restore();
 }
-const HEAL={ // 恢復期模擬：用常見說法，僅供參考
- d0:{name:'剛紋完',desc:'顏色比最後深約 30～50%，邊緣比較銳利'},
- d7:{name:'約第 7 天',desc:'結痂脫落，顏色變淡、可能深淺不均，看起來像掉色'},
- m1:{name:'約 1 個月後',desc:'顏色穩定，比剛紋完淡約 30～50%，之後依需要補色'}};
-const mixHex=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 function drawBrow(b,back,col,D){
  ctx.save();ctx.globalCompositeOperation='darken'; /* 直接顯示色料本身的顏色，又不會把深色原眉變淺 */
  let op=S.op*1.3; /* 補足改成 darken 後的份量，不同色料才看得出差別 */
- if(S.heal==='d0'){op*=1.3;col=mixHex(col,'#24150e',.3)}
- else if(S.heal==='d7'){op*=.5}
- else if(S.heal==='m1'){op*=.62;col=mixHex(col,'#9a8b82',.18)}
  if(S.tech==='powder')drawPowder(b,back,col,D,.16*op,.62*op,.85*op,.32);
  else if(S.tech==='hair'){drawPowder(b,back,col,D,.07*op,.2*op,.2*op,.3);drawHairStrokes(b,back,col,D,1,op)}
  else{drawPowder(b,back,col,D,.02*op,.5*op,.82*op,.55);drawHairStrokes(b,back,col,D,.6,op)}
- if(S.heal==='d7'){ // 結痂：在眉形範圍內加幾塊較深的不均勻色塊（固定亂數，畫面不會跳動）
-  let seed=b.pts.length*7+Math.round(b.pts[0].x)%97;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  const all=b.up.concat(b.lo).map(back),pad=D*.3,x0=Math.min(...all.map(p=>p.x))-pad,y0=Math.min(...all.map(p=>p.y))-pad,x1=Math.max(...all.map(p=>p.x))+pad,y1=Math.max(...all.map(p=>p.y))+pad;
-  const sc=Math.min(.35,6/D),o=document.createElement('canvas');o.width=Math.max(4,Math.ceil((x1-x0)*sc));o.height=Math.max(4,Math.ceil((y1-y0)*sc));const ox=o.getContext('2d');
-  ox.setTransform(sc,0,0,sc,-x0*sc,-y0*sc);ox.fillStyle=mixHex(col,'#24150e',.3);
-  for(let i=0;i<16;i++){const t=.06+rnd()*.88,j=Math.round(t*(b.pts.length-1)),p=back(b.pts[j]),r=D*(.08+rnd()*.16);ox.globalAlpha=.25+rnd()*.35;ox.beginPath();ox.ellipse(p.x+(rnd()-.5)*D*.2,p.y+(rnd()-.5)*D*.15,r*1.3,r*.8,rnd()*3,0,7);ox.fill()}
-  ctx.save();polyPath(ctx,b.up.map(back),b.lo.map(back));ctx.clip();ctx.globalAlpha=.45*S.op;ctx.imageSmoothingEnabled=true;ctx.drawImage(o,x0,y0,x1-x0,y1-y0);ctx.restore();o.width=o.height=1}
  ctx.restore();
 }
 function simNoteOn(x){ // 模擬圖註記，存圖和傳給客人時也會帶著
  const fs=Math.max(11,cv.width/52),t='模擬效果，實際成果因膚質而異';x.save();x.font=`${fs}px "Noto Sans TC",sans-serif`;const w=((x.measureText(t)||{}).width||t.length*fs)+fs;
  x.fillStyle='rgba(255,255,255,.75)';x.fillRect(cv.width-w-fs*.5,cv.height-fs*2,w,fs*1.5);x.fillStyle='#5b4a40';x.textBaseline='middle';x.fillText(t,cv.width-w,cv.height-fs*1.25);x.restore()}
-function healLabelOn(x){ // 恢復期說明貼在畫面左下角
- const h=HEAL[S.heal];if(!h)return;const fs=Math.max(14,cv.width/34),pad=fs*.6;
- x.save();x.font=`700 ${fs}px "Noto Sans TC",sans-serif`;const t1=`${h.name}：${h.desc}`,t2='模擬效果，僅供參考，實際成果因膚質與照顧而異';
- const w=Math.min(cv.width-pad*2,Math.max(x.measureText(t1).width,fs*14)+pad*2);x.fillStyle='rgba(255,255,255,.88)';x.fillRect(pad,cv.height-fs*3.6-pad,w,fs*3.2);
- x.fillStyle='#2a1c15';x.textBaseline='middle';x.fillText(t1,pad*2,cv.height-fs*2.6-pad,w-pad*2);x.font=`${fs*.8}px "Noto Sans TC",sans-serif`;x.fillStyle='#7a3a55';x.fillText(t2,pad*2,cv.height-fs*1.3-pad,w-pad*2);x.restore()}
 // 淡化原眉：把眉毛範圍挖空，從四周膚色往內慢慢補滿（低解析度計算再放大），邊緣和周圍膚色接得起來，不會有色塊
 function erasePatch(sd,back,D){
  const n=sd.up.length+sd.lo.length,c=mul(sd.up.concat(sd.lo).reduce(add),1/n),grow=(q,m)=>{const d=sub(q,c),l=len(d)||1;return back(add(q,mul(d,m/l)))};
@@ -3976,8 +3955,7 @@ function draw(){
  drawGlasses();
  if(S.trim)trimLegendOn(ctx,G.irisD);
  if(S.dims&&!S.trim)drawDims();
- if(S.heal&&!S.trim&&!S.compare)healLabelOn(ctx);
- else if(G&&!S.compare&&!S.trim)simNoteOn(ctx);
+ if(G&&!S.compare&&!S.trim)simNoteOn(ctx);
  fitPreview();
 }
 
@@ -4059,7 +4037,7 @@ function update(){
   +`<li>補色：皮膚完全恢復、眉色穩定後（約 4～8 週）再評估，最快間隔 1 個月。</li>`;
  if(S.dims){const d=browDims();$('dimsList').innerHTML=d?`<p style="margin:2px 0"><b>兩眉頭間距 ${d.gap.toFixed(1)} mm</b></p><table class="dimt"><tr><th></th><th>畫面左眉</th><th>畫面右眉</th></tr>${dimRows(d).map(r=>`<tr>${r.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table><p style="margin:4px 0 0">${esc(dimNote(d))}</p><p style="margin:4px 0 0"><b style="color:#1d4ed8">■</b> 眉頭距中線　<b style="color:#7c3aed">■</b> 全長　<b style="color:#0f766e">■</b> 眉下緣高度　<b style="color:#9b2f5a">■</b> 眉峰粗細</p>`:''}
  {const sh0=SHAPES.find(x=>x.id===S.shape),parts=[S.compare?'原圖（沒有畫新眉）':S.trim?'修眉範圍：'+(sh0?sh0.name:''):S.dims?'尺寸標註：'+(sh0?sh0.name:''):'試戴：'+(sh0?sh0.name:'')];
-  if(!S.compare){if(S.heal&&HEAL[S.heal])parts.push(HEAL[S.heal].name);if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');if(S.zoom&&!S.compare)parts.push('模擬效果');{const z=$('bZoom');z.setAttribute('aria-pressed',S.zoom);z.textContent=S.zoom?'看整張臉':'放大眉眼'}
+  if(!S.compare){if(S.erase)parts.push('已淡化原眉');if(hairTryOn())parts.push('髮色：'+HAIRTRY.find(x=>x.id===S.hairTry).name)}if(S.guide&&!S.compare)parts.push('定位線');if(S.zoom&&!S.compare)parts.push('模擬效果');{const z=$('bZoom');z.setAttribute('aria-pressed',S.zoom);z.textContent=S.zoom?'看整張臉':'放大眉眼'}
   const vt=$('viewTag');if(vt){vt.textContent=parts.join('・');vt.hidden=!G||!!cropR||!!manual}}
  // 微調
  for(const id in SL)$(id).value=adjNow(id);
@@ -4192,7 +4170,7 @@ function finalLines(st){const lb=lookLabel({set:st}),cl=COLORS.find(c=>c.id===st
 function wrapText(rows){ // 補色說明換行（每行約 36 個字）
  const out=[];for(const [t,v] of rows){const s2=`${t}：${v}`;for(const para of s2.split('\n')){let ln='';for(const ch of para){ln+=ch;if(ln.length>=36){out.push([ln,false]);ln=''}}if(ln)out.push([ln,false])}}return out}
 function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認」章＋完整參數
- const W=900,top=150,ih=900,adj=adjText(st),ex=adj?80+36*Math.ceil(adj.length/32)+8:80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,withHeal=false,hh=withHeal?3*250+90:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+hh+ch;const x=c.getContext('2d');
+ const W=900,top=150,ih=900,adj=adjText(st),ex=adj?80+36*Math.ceil(adj.length/32)+8:80,withTrim=$('finalTrim').checked,withDims=$('finalDims').checked,th=withTrim?470:0,dd=withDims?browDims():null,dh=withDims?560+12*34+10:0,cl0=$('finalCare').checked?careLines():[],cwrap=wrapText(cl0),ch=cl0.length?70+cwrap.length*32+20:0,c=document.createElement('canvas');c.width=W;c.height=top+ih+330+ex+th+dh+ch;const x=c.getContext('2d');
  x.fillStyle='#fffaf6';x.fillRect(0,0,W,c.height);x.fillStyle='#3a2319';x.fillRect(0,0,W,top);
  x.fillStyle='#fff';x.font='900 52px "Noto Sans TC",sans-serif';x.fillText('最終確認眉形',36,72);
  const who=$('who').value.trim();x.font='26px "Noto Sans TC",sans-serif';x.fillStyle='#e9d6c8';x.fillText(`${who?who+'　':''}${date}`,38,118);
@@ -4225,18 +4203,8 @@ function finalCard(st,date){ // 最終確認圖：單一款大圖＋「已確認
   let yy=y0+510;x.font='700 20px "Noto Sans TC",sans-serif';x.fillStyle='#2a1c15';x.fillText(`兩眉頭間距 ${dd.gap.toFixed(1)} mm`,36,yy);x.fillText('畫面左眉',430,yy);x.fillText('畫面右眉',665,yy);yy+=34;
   x.font='19px "Noto Sans TC",sans-serif';for(const [t,a,b2] of dimRows(dd)){x.strokeStyle='#eadfd8';x.lineWidth=1;x.beginPath();x.moveTo(36,yy-24);x.lineTo(W-36,yy-24);x.stroke();x.fillStyle='#4d3a30';x.fillText(t,36,yy);x.fillStyle='#2a1c15';x.fillText(a,430,yy);x.fillText(b2,665,yy);yy+=34}
   x.font='16px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('單位 mm。'+dimNote(dd),36,yy+6)}
- if(withHeal){ // 恢復期模擬三張
-  let y0=top+ih+300+ex+th+dh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('恢復期模擬（僅供參考）',36,y0+10);
-  const keep=[S.heal,S.dims,S.trim,S.showGl];S.dims=false;S.trim=false;S.showGl=false;
-  for(const [i,k] of ['d0','d7','m1'].entries()){S.heal=k;const sn=snapNoGuide(1400);
-   const kk=sn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*kk,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*kk,bw2=Math.min(sn.width,G.W*kk*.95),bh2=bw2*200/(W-60);
-   const sx2=Math.max(0,Math.min(sn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(sn.height-bh2,by-bh2*.5)),yy=y0+30+i*250;
-   x.drawImage(sn,sx2,sy2,bw2,bh2,30,yy,W-60,200);x.strokeStyle='#d8c6bb';x.lineWidth=2;x.strokeRect(30,yy,W-60,200);
-   x.fillStyle='#2a1c15';x.font='700 21px "Noto Sans TC",sans-serif';x.fillText(HEAL[k].name,36,yy+228);x.font='19px "Noto Sans TC",sans-serif';x.fillStyle='#4d3a30';x.fillText(HEAL[k].desc,36+x.measureText('約 1 個月後　').width+30,yy+228)}
-  [S.heal,S.dims,S.trim,S.showGl]=keep;draw();
-  x.font='17px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('顏色變化依膚質、照顧方式和色料而不同，實際以紋眉師說明為準。',36,y0+30+3*250+10)}
  if(cl0.length){ // 補色和修改說明
-  let yy=top+ih+300+ex+th+dh+hh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('補色和修改說明',36,yy+10);yy+=52;
+  let yy=top+ih+300+ex+th+dh;x.fillStyle='#2a1c15';x.font='700 28px "Noto Sans TC",sans-serif';x.fillText('補色和修改說明',36,yy+10);yy+=52;
   x.font='21px "Noto Sans TC",sans-serif';for(const [t,bold] of cwrap){x.fillStyle=bold?'#2a1c15':'#4d3a30';x.font=(bold?'700 ':'')+'21px "Noto Sans TC",sans-serif';x.fillText(t,36,yy);yy+=32}}
  x.font='18px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('試戴和恢復期都是模擬效果，實際成果因膚質而異。施作當天會再依實際眉骨和毛流微調。',36,c.height-24);
  return c}
@@ -4399,7 +4367,7 @@ function dimsSchematic(x,x0,y0,w,m,dry){ // 客人端沒有照片：畫一張尺
  x.font='15px "Noto Sans TC",sans-serif';x.fillStyle='#8a776c';x.fillText('示意圖（單位 mm），實際位置以紋眉師標示為準',x0+10,y0+H-10);x.restore();return H}
 function dimsShot(){ // 紋眉師端：尺寸標註圖（眉毛和眼睛那一條）
  if(!img||!G||!LM)return null;const st=S.final?S.final.set:null;
- return withSet(st,()=>{const keep=[S.dims,S.trim,S.showGl,S.heal];S.dims=true;S.trim=false;S.showGl=false;S.heal='';const dn=snapNoGuide(1600);[S.dims,S.trim,S.showGl,S.heal]=keep;draw();
+ return withSet(st,()=>{const keep=[S.dims,S.trim,S.showGl];S.dims=true;S.trim=false;S.showGl=false;const dn=snapNoGuide(1600);[S.dims,S.trim,S.showGl]=keep;draw();
   const k=dn.width/cv.width,bx=(LM.cheekA.x+LM.cheekB.x)/2*k,by=(LM.eA.up[2].y+LM.eB.up[2].y)/2*k,bw2=Math.min(dn.width,G.W*k*1.1),bh2=bw2*.56;
   const sx2=Math.max(0,Math.min(dn.width-bw2,bx-bw2/2)),sy2=Math.max(0,Math.min(dn.height-bh2,by-bh2*.42)),c=document.createElement('canvas');c.width=640;c.height=Math.round(640*bh2/bw2);
   c.getContext('2d').drawImage(dn,sx2,sy2,bw2,bh2,0,0,c.width,c.height);return c})}
